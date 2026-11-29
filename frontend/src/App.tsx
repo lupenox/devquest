@@ -395,7 +395,7 @@ export function App() {
         <a
           className="brand-row brand-home"
           href="/"
-          aria-label="DevQuest.ai home"
+          aria-label="XenoCode home"
           onClick={(event) => {
             if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
             event.preventDefault();
@@ -403,7 +403,7 @@ export function App() {
           }}
         >
           <div className="brand-icon"><Terminal size={20} /></div>
-          <h1 className="brand-title">DevQuest.ai</h1>
+          <h1 className="brand-title">XenoCode</h1>
         </a>
         {connection}
 

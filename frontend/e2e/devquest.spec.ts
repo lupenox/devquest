@@ -63,7 +63,7 @@ test("DevQuest v2.0 full E2E: Command Palette, SPA routing, pdb_sim, Playgrounds
   const manifestResp = await request.get("/manifest.webmanifest");
   expect(manifestResp.status()).toBe(200);
   const manifestJson = await manifestResp.json();
-  expect(manifestJson.name).toContain("DevQuest");
+  expect(manifestJson.name).toContain("XenoCode");
   expect(manifestJson.display).toBe("standalone");
   expect(manifestJson.theme_color).toBe("#0284c7");
   expect(manifestJson.background_color).toBe("#e0f7ff");
@@ -75,7 +75,7 @@ test("DevQuest v2.0 full E2E: Command Palette, SPA routing, pdb_sim, Playgrounds
   // 2. Verify dashboard actions at tablet width, then open the full catalog with the keyboard.
   await page.setViewportSize({ width: 896, height: 929 });
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "DevQuest" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "XenoCode" })).toBeVisible();
   await expect(page.getByRole("button", { name: /start practice/i })).toBeVisible();
   await expect(page.getByTestId("tech-card-python")).toBeHidden();
   await expect(page.getByTestId("achievement-first_quest")).toBeHidden();

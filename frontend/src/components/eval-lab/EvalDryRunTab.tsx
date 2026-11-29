@@ -389,11 +389,17 @@ export function EvalDryRunTab({
       {/* Compact Header Bar */}
       <div className="card eval-dryrun-topbar">
         <div>
-          <small>Prep My Repo · {step + 1} of 4</small>
-          <h3 className="eval-section-title">{["Scope the task", "Define acceptance checks", "Work through the checklist", "Review your write-up"][step]}</h3>
+          <small className="lab-step-counter">Prep My Repo · {step + 1} of 4</small>
+          <h3 className="eval-section-title">
+            {["Pick a small open-source bug", "Define how you'll test it", "Run the 6 safety checks", "Review & copy your notes"][step]}
+          </h3>
           <p className="eval-section-desc">
-            Scope a real OSS task, pass all 6 pre-flight safety checks, and keep your session notes
-            organized before starting live.
+            {[
+              "Before a real live evaluation, choose one small public GitHub repo (MIT or Apache-2.0) and a single clear bug or feature.",
+              "Write the exact test command (like pytest) and up to 3 simple pass/fail checks so you can tell right away if an AI really solved it.",
+              "Check off all 6 safety & repo rules below so your project is 100% ready before starting a timed session.",
+              "Jot down observations from your practice run and export a clean Markdown summary.",
+            ][step]}
           </p>
         </div>
         {dryRuns.length > 0 && (

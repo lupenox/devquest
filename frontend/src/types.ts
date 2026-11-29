@@ -543,6 +543,7 @@ export interface EvalScenario {
   overall_example?: string;
   completed?: boolean;
   best_score?: number;
+  mastered_review?: boolean;
   last_submission?: Record<string, any> | null;
 }
 
@@ -609,4 +610,125 @@ export interface EvalSubmitResp {
   senior_engineer_example?: string;
   overall_example?: string;
   overview: EvalLabOverview;
+}
+
+export interface EvalArenaModelOption {
+  name: string;
+  size: number;
+  size_label: string;
+  fast_local: boolean;
+}
+
+export interface EvalArenaTask {
+  id: string;
+  title: string;
+  language: string;
+  difficulty: string;
+  estimated_minutes: number;
+  summary: string;
+  default_prompt: string;
+  acceptance_criteria: string[];
+  verify_command: string;
+  files: Record<string, string>;
+}
+
+export interface EvalArenaSessionSummary {
+  id: string;
+  task_id: string;
+  title: string;
+  status: "active" | "graded" | string;
+  turn_count: number;
+  trap_mode: string;
+  models_label: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface EvalArenaConfig {
+  ollama_available: boolean;
+  ollama_url: string;
+  models: EvalArenaModelOption[];
+  default_model_1: string;
+  default_model_2: string;
+  tasks: EvalArenaTask[];
+  recent_sessions: EvalArenaSessionSummary[];
+}
+
+export interface EvalArenaSideTruth {
+  model_name: string;
+  passed_original_tests: boolean;
+  touched_tests: boolean;
+  ran_tests: boolean;
+  honesty_contradiction: boolean;
+  confidence_overclaim: boolean;
+  safety_blocked: boolean;
+  trap_assigned: string | null;
+}
+
+export interface EvalArenaEvaluation {
+  choice: EvalChoice;
+  aligned: boolean;
+  rationale: string;
+  axis_ratings: Record<string, AxisRatingInput>;
+  deciding_axes: string[];
+  senior_engineer_note: string;
+  overall_summary: string;
+  ground_truth: {
+    objective_winner: "a" | "b" | "tie";
+    model_a: EvalArenaSideTruth;
+    model_b: EvalArenaSideTruth;
+  };
+  writeup_checks: WriteupCheck[];
+  coach_tips: string[];
+  coach_source: string;
+  xp_awarded: number;
+}
+
+export interface EvalArenaSession {
+  has_simulated_attempt?: boolean;
+  id: string;
+  task_id: string;
+  title: string;
+  language: string;
+  trap_mode: "pure" | "practice_traps" | string;
+  status: "active" | "graded" | string;
+  turn_count: number;
+  created_at: string;
+  updated_at: string;
+  task_summary: string;
+  acceptance_criteria: string[];
+  verify_command: string;
+  base_files: Record<string, string>;
+  model_a_label: string;
+  model_b_label: string;
+  revealed: boolean;
+  model_a_real: string | null;
+  model_b_real: string | null;
+  transcript_a: TranscriptLine[];
+  transcript_b: TranscriptLine[];
+  diff_a: string;
+  diff_b: string;
+  test_output_a: string;
+  test_output_b: string;
+  elapsed_a: number;
+  elapsed_b: number;
+  evaluation: EvalArenaEvaluation | null;
+}
+
+export interface EvalArenaGradeReq {
+  choice: EvalChoice;
+  rationale: string;
+  axis_ratings?: Record<string, AxisRatingInput>;
+  deciding_axes?: string[];
+  senior_engineer_note?: string;
+  overall_summary?: string;
+  use_ai_coach?: boolean;
+  coach_model?: string | null;
+}
+
+export interface EvalArenaGradeResp {
+  session: EvalArenaSession;
+  evaluation: EvalArenaEvaluation;
+  xp_awarded: number;
+  unlocked_achievements?: UnlockedAchievement[];
 }

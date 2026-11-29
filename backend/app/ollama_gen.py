@@ -22,7 +22,7 @@ def list_ollama_models(timeout: float = 3.0) -> list[dict[str, Any]]:
             resp.raise_for_status()
             data = resp.json()
             return [
-                {"name": m.get("name"), "size": m.get("size", 0)}
+                {"name": m.get("name"), "size": m.get("size", 0), "remote": bool(m.get("remote_model") or m.get("remote_host"))}
                 for m in data.get("models", [])
                 if m.get("name")
             ]

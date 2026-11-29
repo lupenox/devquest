@@ -1,5 +1,5 @@
 __pycache__/
-*.pyc
+*.py[cod]
 .venv/
 node_modules/
 dist/
@@ -11,4 +11,13 @@ playwright-report/
 test-results/
 curriculum/generated/
 frontend/tsconfig.tsbuildinfo
+.env
+.env.*
+!.env.example
+.vercel/
+.DS_Store
+*.log
+*.pem
+*.key
+
 

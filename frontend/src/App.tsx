@@ -17,7 +17,7 @@ import {
   Wind,
   Zap,
 } from "lucide-react";
-import { api, connectEvents } from "./api";
+import { IS_STATIC_DEMO, api, connectEvents } from "./api";
 import { AmbientBackdrop } from "./components/AmbientBackdrop";
 import { BossProjectsView } from "./components/BossProjectsView";
 import { CommandPalette } from "./components/CommandPalette";
@@ -371,9 +371,18 @@ export function App() {
   const viewStageKey = activeModuleId ? `mod:${activeModuleId}` : `${activeTab}:${route.techSlug || ""}`;
 
   const connection = (
-    <div className="hud-pill connection-status" title="Live Neovim WebSocket connection">
+    <div
+      className="hud-pill connection-status"
+      title={
+        IS_STATIC_DEMO
+          ? "Web Demo Mode — progress saves locally in your browser"
+          : "Live Neovim WebSocket connection"
+      }
+    >
       <span className={`ws-dot ${wsOnline ? "online" : ""}`} />
-      <span style={{ fontSize: "0.8rem" }}>{wsOnline ? "Neovim Live" : "Reconnecting"}</span>
+      <span style={{ fontSize: "0.8rem" }}>
+        {IS_STATIC_DEMO ? "Web Demo" : wsOnline ? "Neovim Live" : "Reconnecting"}
+      </span>
     </div>
   );
 

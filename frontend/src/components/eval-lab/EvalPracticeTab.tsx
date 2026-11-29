@@ -53,6 +53,7 @@ import {
   formatDifficulty,
   formatLangLabel,
   formatRoleLabel,
+  formatShortScenarioTitle,
   hasTranscriptQuote,
   humanizeSlug,
   normalizeHighlightLang,
@@ -107,7 +108,7 @@ interface EvalPracticeTabProps {
   practiceMode?: PracticeMode;
   onChangePracticeMode?: (mode: PracticeMode) => void;
   onSelectScenarioId: (id: string) => void;
-  onCalibrated: (overview: EvalLabOverview | undefined) => void;
+  onCalibrated: (overview: EvalLabOverview | undefined, mastered: boolean) => void;
   onOpenDryRun: () => void;
 }
 
@@ -541,7 +542,7 @@ export function EvalPracticeTab({
       });
       setResultsByScenario((prev) => ({ ...prev, [submittedScenarioId]: { ...resp, submittedChoice: choice } }));
       setSubmittedModeByScenario((prev) => ({ ...prev, [submittedScenarioId]: practiceMode }));
-      onCalibrated(resp.overview);
+      onCalibrated(resp.overview, Boolean(resp.overview?.scenarios.find(item => item.id === submittedScenarioId)?.mastered_review));
       setSteps(prev => ({...prev, [submittedScenarioId]: 3}));
     } catch (err: any) {
       setScenarioSubmitError(
@@ -568,21 +569,131 @@ export function EvalPracticeTab({
   const showFollowupBox =
     practiceMode === "full" || showFollowupInQuick || Boolean(followupPrompt.trim());
 
+  const prevScenario = activeScenarioIdx > 0 ? scenarios[activeScenarioIdx - 1] : null;
+
+  const PRACTICE_STEPS = [
+    {
+      label: "1. Read Bug",
+      heading: "Scenario brief",
+      coach:
+        "Start by reading the bug report and the pass/fail checklist below—this is the exact assignment both AI assistants received.",
+    },
+    {
+      label: "2. Compare A vs B",
+      heading: "Compare responses",
+      coach:
+        "Read both logs like a TA checking homework: compare what the terminal actually printed vs what each AI claimed at the end. Click any line to save it as proof!",
+    },
+    {
+      label: "3. Give Verdict",
+      heading: "Give your verdict",
+      coach:
+        "Pick which AI you would trust on a real team project and explain why in plain English. Start in Quick Review, or try the Full 7-Axis Rubric for live-task practice.",
+    },
+    {
+      label: "4. Answer Key",
+      heading: "Review feedback",
+      coach:
+        "Compare your verdict against an experienced engineer's answer key—zero penalty here, every scenario builds your eye for AI bugs.",
+    },
+  ] as const;
+
+  const activeStepMeta = PRACTICE_STEPS[Math.max(0, Math.min(3, step))];
+
   return (
     <section className="eval-section-stack">
       {activeScenario && (
         <div className="eval-section-stack" data-testid="eval-scenario-active">
-          <div className="lab-chapter" aria-live="polite">
-            <small>Practice · {step + 1} of 4</small>
-            <h3>{["Scenario brief", "Compare responses", "Give your verdict", "Review feedback"][step]}</h3>
-            <div className="lab-actions">
-              {step > 0 && <button className="btn" onClick={() => go(step - 1)}>Back</button>}
-              {step < 2 && <button className="btn btn-primary" onClick={() => go(step + 1)}>{step ? "Give verdict" : "Compare responses"}</button>}
-              {step === 2 && activeResult && <button className="btn" onClick={() => go(3)}>View last feedback</button>}
-              {step === 2 && <button className="btn" aria-expanded={openEvidenceId === activeScenarioId}
-                onClick={() => setOpenEvidenceId(openEvidenceId === activeScenarioId ? "" : activeScenarioId)}>
-                {openEvidenceId === activeScenarioId ? "Close evidence" : "Reopen evidence"}
-              </button>}
+          <div className="card lab-chapter" aria-live="polite">
+            <div className="lab-chapter-top">
+              <div className="lab-chapter-scenario-meta">
+                <span className="lab-chapter-pill">
+                  Scenario {activeScenarioIdx + 1} of {scenarios.length}
+                </span>
+                <strong className="lab-chapter-scenario-name">
+                  {formatShortScenarioTitle(activeScenario.id, activeScenario.title)}
+                </strong>
+                <span className="lab-chapter-sub">
+                  {formatLangLabel(activeScenario.language)} · {formatDifficulty(activeScenario.difficulty)} · ~
+                  {activeScenario.estimated_minutes} min
+                </span>
+              </div>
+              <div className="lab-chapter-nav-arrows">
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  disabled={!prevScenario}
+                  onClick={() => prevScenario && onSelectScenarioId(prevScenario.id)}
+                  aria-label="Previous scenario"
+                >
+                  ← Prev
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  disabled={!nextScenario}
+                  onClick={() => nextScenario && onSelectScenarioId(nextScenario.id)}
+                  aria-label="Next scenario"
+                >
+                  Next →
+                </button>
+              </div>
+            </div>
+
+            <div className="lab-step-pills practice" role="tablist" aria-label="Practice steps">
+              {PRACTICE_STEPS.map((st, idx) => {
+                const disabled = idx === 3 && !activeResult;
+                return (
+                  <button
+                    key={st.label}
+                    type="button"
+                    role="tab"
+                    aria-selected={step === idx}
+                    disabled={disabled}
+                    className={`lab-step-pill ${step === idx ? "active" : ""} ${idx < step ? "done" : ""}`}
+                    onClick={() => !disabled && go(idx)}
+                  >
+                    {st.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="lab-chapter-body">
+              <div className="lab-chapter-text">
+                <small>Practice · {step + 1} of 4</small>
+                <h3>{activeStepMeta.heading}</h3>
+                <p className="lab-chapter-coach">{activeStepMeta.coach}</p>
+              </div>
+              <div className="lab-actions">
+                {step > 0 && (
+                  <button type="button" className="btn" onClick={() => go(step - 1)}>
+                    Back
+                  </button>
+                )}
+                {step < 2 && (
+                  <button type="button" className="btn btn-primary" onClick={() => go(step + 1)}>
+                    {step ? "Give verdict" : "Compare responses"}
+                  </button>
+                )}
+                {step === 2 && activeResult && (
+                  <button type="button" className="btn" onClick={() => go(3)}>
+                    View last feedback
+                  </button>
+                )}
+                {step === 2 && (
+                  <button
+                    type="button"
+                    className="btn"
+                    aria-expanded={openEvidenceId === activeScenarioId}
+                    onClick={() =>
+                      setOpenEvidenceId(openEvidenceId === activeScenarioId ? "" : activeScenarioId)
+                    }
+                  >
+                    {openEvidenceId === activeScenarioId ? "Close evidence" : "Reopen evidence"}
+                  </button>
+                )}
+              </div>
             </div>
           </div>
           {/* 2. Clean Mission Brief */}
@@ -860,8 +971,8 @@ export function EvalPracticeTab({
                 <h4 className="eval-form-main-title">Your Evaluation</h4>
                 <p className="eval-form-hint">
                   {practiceMode === "quick"
-                    ? "Just 2 steps: pick the better model and explain why."
-                    : "Full rehearsal: rate only the axes with signal, then practice the live write-up format."}
+                    ? "Beginner-friendly mode: just pick the better AI and write 1–2 sentences explaining why."
+                    : "Live-task rehearsal: grade only the 2–3 axes that stood out, then practice the real written review format."}
                 </p>
               </div>
               <div
@@ -1096,9 +1207,9 @@ export function EvalPracticeTab({
                   </div>
 
                   <p className="eval-matrix-guidance">
-                    Most scenarios only have signal on 2–3 axes. Rate the ones that stood out
-                    (selecting A or B reveals its <strong>Deciding</strong> toggle and note box),
-                    then click <strong>Set rest N/A</strong>.
+                    Don&apos;t try to fill all 7! Most tasks only have clear differences on 2–3 axes.
+                    Pick Model A or B on the ones you noticed (that reveals its <strong>Deciding</strong> star
+                    and note box), then click <strong>Set rest N/A</strong> for the rest.
                   </p>
 
                   {decidingWarn && (
@@ -1252,7 +1363,7 @@ export function EvalPracticeTab({
                     <div className="eval-label-with-linter">
                       <label htmlFor="eval-senior-note">
                         Senior Engineer Approach{" "}
-                        <span className="muted">(ideal neutral approach — no Model A/B)</span>
+                        <span className="muted">(how a strong dev would fix this bug — don&apos;t mention Model A or B!)</span>
                       </label>
                       <span
                         className={`eval-linter-pill ${

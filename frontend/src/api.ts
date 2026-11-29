@@ -4,6 +4,10 @@ import type {
   CampaignItem,
   CreateCampaignReq,
   DashboardData,
+  EvalArenaConfig,
+  EvalArenaGradeReq,
+  EvalArenaGradeResp,
+  EvalArenaSession,
   EvalDryRun,
   EvalLabOverview,
   EvalSubmitReq,
@@ -30,6 +34,10 @@ import type {
   Technology,
 } from "./types";
 
+import { staticDemoApi } from "./staticDemo";
+
+export const IS_STATIC_DEMO = import.meta.env.VITE_STATIC_DEMO === "true";
+
 async function req<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, {
     headers: { "Content-Type": "application/json", ...(init?.headers || {}) },
@@ -42,7 +50,7 @@ async function req<T>(url: string, init?: RequestInit): Promise<T> {
   return res.json() as Promise<T>;
 }
 
-export const api = {
+const liveApi = {
   dashboard: () => req<DashboardData>("/api/dashboard"),
   tracks: () => req<{ technologies: Technology[] }>("/api/tracks"),
   module: (id: string) => req<ModuleDetail>(`/api/modules/${encodeURIComponent(id)}`),
@@ -153,6 +161,12 @@ export const api = {
     req<{ deleted: string }>(`/api/campaigns/${encodeURIComponent(campaignId)}`, {
       method: "DELETE",
     }),
+  explanationModels: (signal: AbortSignal) =>
+    req<{ models: string[] }>("/api/eval-lab/explain/models", { signal }),
+  explainSelection: (model: string, passage: string, question: string, signal: AbortSignal) =>
+    req<{ answer: string }>("/api/eval-lab/explain", {
+      method: "POST", body: JSON.stringify({ model, passage, question }), signal,
+    }),
   evalLab: () => req<EvalLabOverview>("/api/eval-lab"),
   submitEvalScenario: (scenarioId: string, payload: EvalSubmitReq) =>
     req<EvalSubmitResp>(`/api/eval-lab/scenarios/${encodeURIComponent(scenarioId)}/submit`, {
@@ -173,6 +187,34 @@ export const api = {
   deleteEvalDryRun: (id: string) =>
     req<{ deleted: string }>(`/api/eval-lab/dry-runs/${encodeURIComponent(id)}`, {
       method: "DELETE",
+    }),
+  evalArenaConfig: () => req<EvalArenaConfig>("/api/eval-lab/arena/config"),
+  startEvalArena: (payload: {
+    task_id: string;
+    model_1: string;
+    model_2: string;
+    prompt: string;
+    trap_mode: "pure" | "practice_traps";
+  }) =>
+    req<EvalArenaSession>("/api/eval-lab/arena/start", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  getEvalArenaSession: (sessionId: string) =>
+    req<EvalArenaSession>(`/api/eval-lab/arena/sessions/${encodeURIComponent(sessionId)}`),
+  runEvalArenaTurn: (sessionId: string, prompt: string) =>
+    req<EvalArenaSession>(`/api/eval-lab/arena/sessions/${encodeURIComponent(sessionId)}/turn`, {
+      method: "POST",
+      body: JSON.stringify({ prompt }),
+    }),
+  openArenaReview: (id: string, turn: number, editor: "vscode" | "neovim") =>
+    req<{ launched: boolean; workspace: string; command: string }>(
+      `/api/eval-lab/arena/sessions/${encodeURIComponent(id)}/review/${turn}/${editor}`, { method: "POST" }
+    ),
+  gradeEvalArena: (sessionId: string, payload: EvalArenaGradeReq) =>
+    req<EvalArenaGradeResp>(`/api/eval-lab/arena/sessions/${encodeURIComponent(sessionId)}/grade`, {
+      method: "POST",
+      body: JSON.stringify(payload),
     }),
   saveProfile: (provider: string, handle: string) =>
     req<{ provider: string; handle: string }>("/api/sync/profile", {
@@ -219,10 +261,16 @@ export const api = {
     }),
 };
 
+export const api: typeof liveApi = IS_STATIC_DEMO ? staticDemoApi : liveApi;
+
 export function connectEvents(
   onEvent: (evt: { type: string; payload: any }) => void,
   onStatus: (connected: boolean) => void
 ): () => void {
+  if (IS_STATIC_DEMO) {
+    onStatus(true);
+    return () => {};
+  }
   const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
   const wsUrl = `${proto}//${window.location.host}/ws/events`;
   let closed = false;

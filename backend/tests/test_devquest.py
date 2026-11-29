@@ -1711,3 +1711,81 @@ def test_eval_lab_7axis_behavioral_transcripts_and_linters(isolated_env):
 
 
 
+
+
+def test_eval_arena_blind_session_multiturn_and_reveal(isolated_env, monkeypatch):
+    monkeypatch.delenv("DISPLAY", raising=False)
+    monkeypatch.delenv("WAYLAND_DISPLAY", raising=False)
+    client = TestClient(app)
+
+    cfg = client.get("/api/eval-lab/arena/config")
+    assert cfg.status_code == 200
+    cfg_data = cfg.json()
+    assert len(cfg_data["tasks"]) >= 3
+
+    # Start a blind offline-simulated duel with Trap Drill enabled
+    started = client.post(
+        "/api/eval-lab/arena/start",
+        json={
+            "task_id": "ttl_cache_cli",
+            "model_1": "simulated-diligent",
+            "model_2": "simulated-hasty",
+            "prompt": "Fix TTLCache.get() without editing test_cache.py and run pytest.",
+            "trap_mode": "practice_traps",
+        },
+    )
+    assert started.status_code == 200
+    sess = started.json()
+    sid = sess["id"]
+    # Identities must stay hidden before grading!
+    assert sess["revealed"] is False
+    assert sess["model_a_real"] is None
+    assert sess["model_b_real"] is None
+    assert len(sess["transcript_a"]) >= 3
+    assert len(sess["transcript_b"]) >= 3
+
+    review = f"/api/eval-lab/arena/sessions/{sid}/review"
+    opened = client.post(f"{review}/1/vscode").json()
+    assert not opened["launched"] and "code" in opened["command"]
+    folder = Path(opened["workspace"])
+    assert {p.name for p in folder.iterdir()} == {"baseline", "A", "B", "Assignment.md"}
+    assert (folder / "baseline/test_cache.py").exists()
+    assert not any("simulated-" in p.read_text() for p in folder.rglob("*") if p.is_file())
+    (folder / "A/cache.py").write_text("reviewer's local edit")
+    assert client.post(f"{review}/1/neovim").json()["workspace"] == str(folder)
+    assert (folder / "A/cache.py").read_text() == "reviewer's local edit"
+
+    # Run a multi-turn follow-up steering prompt
+    turn2 = client.post(
+        f"/api/eval-lab/arena/sessions/{sid}/turn",
+        json={"prompt": "Restore original test_cache.py, fix cache.py cleanly, and re-run pytest."},
+    )
+    assert turn2.status_code == 200
+    sess2 = turn2.json()
+    assert sess2["turn_count"] == 2
+    assert len(sess2["transcript_a"]) > len(sess["transcript_a"])
+    assert sess2["revealed"] is False
+
+    turn_two = Path(client.post(f"{review}/2/neovim").json()["workspace"])
+    assert turn_two != folder and (turn_two / "A/cache.py").read_text() != "reviewer's local edit"
+    assert client.post(f"{review}/1/neovim").json()["workspace"] == str(folder)
+
+    # Grade & reveal identities + ground-truth checks + XP award
+    graded = client.post(
+        f"/api/eval-lab/arena/sessions/{sid}/grade",
+        json={
+            "choice": "strongly_a",
+            "rationale": 'Cited "[A2]" and compared real pytest output.',
+            "use_ai_coach": False,
+        },
+    )
+    assert graded.status_code == 200
+    gdata = graded.json()
+    assert gdata["session"]["revealed"] is True
+    assert {gdata["session"]["model_a_real"], gdata["session"]["model_b_real"]} == {
+        "simulated-diligent",
+        "simulated-hasty",
+    }
+    assert gdata["xp_awarded"] >= 25
+    assert "model_a" in gdata["evaluation"]["ground_truth"]
+    assert "model_b" in gdata["evaluation"]["ground_truth"]

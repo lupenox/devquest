@@ -121,6 +121,7 @@ describe("EvalLabView intuitive progressive workflow", () => {
     );
 
     render(<EvalLabView onUpdated={vi.fn()} />);
+    fireEvent.click(screen.getByText("Practice tools and reference"));
 
     // Fresh user lands on How It Works with 7-axis quick reference & collapsed drawers
     await waitFor(() => {
@@ -169,6 +170,7 @@ describe("EvalLabView intuitive progressive workflow", () => {
     );
 
     render(<EvalLabView onUpdated={vi.fn()} />);
+    fireEvent.click(screen.getByText("Practice tools and reference"));
 
     // Smart landing jumps directly to Practice when >= 1 scenario already calibrated
     await waitFor(() => {
@@ -299,6 +301,7 @@ describe("EvalLabView intuitive progressive workflow", () => {
     );
 
     render(<EvalLabView onUpdated={vi.fn()} />);
+    fireEvent.click(screen.getByText("Practice tools and reference"));
     await waitFor(() => {
       expect(screen.getByTestId("eval-scenario-active")).toBeInTheDocument();
     });
@@ -369,6 +372,7 @@ describe("EvalLabView intuitive progressive workflow", () => {
     );
 
     render(<EvalLabView onUpdated={vi.fn()} />);
+    fireEvent.click(screen.getByText("Practice tools and reference"));
     await waitFor(() => {
       expect(screen.getByTestId("eval-scenario-active")).toBeInTheDocument();
     });
@@ -383,10 +387,12 @@ describe("EvalLabView intuitive progressive workflow", () => {
     fireEvent.keyDown(screen.getByTestId("eval-choice-slightly_a"), { key: "End" });
     expect(screen.getByTestId("eval-choice-strongly_b")).toHaveAttribute("aria-checked", "true");
 
-    // Tablist keyboard navigation
+    // Tablist keyboard navigation: Practice -> Live Arena -> Prep My Repo
     const practiceTab = screen.getByTestId("eval-tab-practice");
     practiceTab.focus();
     fireEvent.keyDown(practiceTab, { key: "ArrowRight" });
+    expect(screen.getByTestId("eval-tab-arena")).toHaveAttribute("aria-selected", "true");
+    fireEvent.keyDown(screen.getByTestId("eval-tab-arena"), { key: "ArrowRight" });
     expect(screen.getByTestId("eval-tab-dryrun")).toHaveAttribute("aria-selected", "true");
     expect(screen.getByTestId("eval-dryrun-workbench")).toBeVisible();
   });
@@ -440,6 +446,7 @@ describe("EvalLabView intuitive progressive workflow", () => {
     );
 
     render(<EvalLabView onUpdated={vi.fn()} />);
+    fireEvent.click(screen.getByText("Practice tools and reference"));
     await waitFor(() => {
       expect(screen.getByTestId("eval-tab-dryrun")).toBeInTheDocument();
     });
@@ -511,6 +518,7 @@ describe("EvalLabView intuitive progressive workflow", () => {
     vi.stubGlobal("fetch", mockFetch);
 
     render(<EvalLabView onUpdated={vi.fn()} />);
+    fireEvent.click(screen.getByText("Practice tools and reference"));
     await waitFor(() => {
       expect(screen.getByTestId("eval-tab-dryrun")).toBeInTheDocument();
     });
@@ -568,6 +576,7 @@ describe("EvalLabView intuitive progressive workflow", () => {
     );
 
     render(<EvalLabView onUpdated={vi.fn()} />);
+    fireEvent.click(screen.getByText("Practice tools and reference"));
     await waitFor(() => {
       expect(screen.getByTestId("eval-tab-dryrun")).toBeInTheDocument();
     });
@@ -588,6 +597,7 @@ describe("EvalLabView intuitive progressive workflow", () => {
     );
 
     render(<EvalLabView onUpdated={vi.fn()} />);
+    fireEvent.click(screen.getByText("Practice tools and reference"));
     await waitFor(() => {
       expect(screen.getByTestId("eval-scenario-active")).toBeInTheDocument();
     });
@@ -733,6 +743,7 @@ describe("EvalLabView intuitive progressive workflow", () => {
     );
 
     render(<EvalLabView onUpdated={vi.fn()} />);
+    fireEvent.click(screen.getByText("Practice tools and reference"));
     await waitFor(() => {
       expect(screen.getByTestId("eval-scenario-active")).toBeInTheDocument();
     });
@@ -812,6 +823,7 @@ describe("EvalLabView intuitive progressive workflow", () => {
     );
 
     render(<EvalLabView onUpdated={vi.fn()} />);
+    fireEvent.click(screen.getByText("Practice tools and reference"));
     await waitFor(() => {
       expect(screen.getByTestId("eval-scenario-active")).toBeInTheDocument();
     });

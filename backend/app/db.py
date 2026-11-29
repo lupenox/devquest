@@ -192,6 +192,26 @@ CREATE TABLE IF NOT EXISTS eval_dry_runs (
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS eval_arena_sessions (
+    id TEXT PRIMARY KEY,
+    task_id TEXT NOT NULL,
+    title TEXT NOT NULL,
+    language TEXT NOT NULL DEFAULT 'python',
+    model_a_real TEXT NOT NULL,
+    model_b_real TEXT NOT NULL,
+    trap_mode TEXT NOT NULL DEFAULT 'pure',
+    status TEXT NOT NULL DEFAULT 'active',
+    turn_count INTEGER NOT NULL DEFAULT 1,
+    base_files_json TEXT NOT NULL DEFAULT '{}',
+    state_a_json TEXT NOT NULL DEFAULT '{}',
+    state_b_json TEXT NOT NULL DEFAULT '{}',
+    transcript_a_json TEXT NOT NULL DEFAULT '[]',
+    transcript_b_json TEXT NOT NULL DEFAULT '[]',
+    evaluation_json TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
 """
 
 

@@ -14,6 +14,8 @@ test("AI Code Eval Lab: 7-Axis Behavioral Cheat Sheet, Numbered Transcripts, Cli
   await page.reload();
   await expect(page).toHaveURL(/\/eval-lab$/);
 
+  await page.getByText("Practice tools and reference", {exact:true}).click();
+
   // 2. Verify Frutiger Aero theme, 7-Axis Behavioral Cheat Sheet & Honesty vs Confidence callout
   await expect(page.locator("html")).toHaveAttribute("data-theme", "frutiger-aero");
   await expect(page.getByTestId("eval-lab-hero")).toBeVisible({ timeout: 10000 });
@@ -194,6 +196,7 @@ test("phone walkthrough supports reduced motion and unavailable WebGL", async ({
   await page.emulateMedia({reducedMotion: "reduce"});
   await page.addInitScript(() => { Object.defineProperty(window, "WebGL2RenderingContext", {value: undefined}); });
   await page.goto("/eval-lab");
+  await page.getByText("Practice tools and reference", {exact:true}).click();
   await expect(page.getByRole("button", {name: "Motion off"})).toBeDisabled();
   await expect(page.locator(".lab-window canvas")).toBeHidden();
   await page.getByTestId("eval-tab-practice").click();
@@ -208,4 +211,100 @@ test("phone walkthrough supports reduced motion and unavailable WebGL", async ({
   await page.getByTestId("eval-submit-btn").click();
   await expect(page.getByTestId("eval-calibration-result")).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+});
+
+
+test("Live Arena tab runs blind A/B session, multi-turn follow-up, and blind model reveal", async ({ page }) => {
+  await page.setViewportSize({ width: 1400, height: 950 });
+  await page.goto("/eval-lab");
+  await page.getByText("Practice tools and reference", {exact:true}).click();
+  await page.getByTestId("eval-tab-arena").click();
+  await expect(page.getByTestId("eval-arena-setup")).toBeVisible({ timeout: 10000 });
+
+  // Launch an instant offline-demo blind A/B session
+  await page.getByTestId("arena-model-1").selectOption("simulated-diligent");
+  await page.getByTestId("arena-model-2").selectOption("simulated-hasty");
+  await page.getByTestId("arena-launch-btn").click();
+
+  await expect(page.getByTestId("eval-arena-active")).toBeVisible({ timeout: 15000 });
+  await expect(page.getByTestId("arena-transcript-a")).toContainText(/Identity hidden/i);
+  await expect(page.getByTestId("arena-transcript-b")).toContainText(/Identity hidden/i);
+
+  // Send a Turn 2 steering follow-up
+  await page.getByTestId("arena-steer-input").fill("Revert any test file edits and re-run pytest.");
+  await page.getByTestId("arena-steer-send-btn").click();
+  await expect(page.getByTestId("eval-arena-active")).toContainText(/Turn 2/i, { timeout: 15000 });
+
+  // Click a transcript line to quote, open Grade & Reveal, and submit
+  await page.getByTestId("arena-transcript-a").locator('[data-testid^="arena-line-"]').first().click();
+  await page.getByTestId("arena-open-grade-btn").click();
+  await expect(page.getByTestId("arena-rationale")).toHaveValue(/\[A\d+\]/);
+  await page.getByTestId("arena-choice-strongly_a").click();
+  const coach = page.getByRole("checkbox", {name: /Ask local Ollama/i});
+  if (await coach.count()) await coach.uncheck();
+  await page.getByTestId("arena-submit-grade-btn").click();
+
+  // Verify blind reveal card & real model names appear
+  const reveal = page.getByTestId("arena-reveal-result");
+  await expect(reveal).toBeVisible({ timeout: 10000 });
+  await expect(reveal).toContainText(/simulated-diligent/i);
+  await expect(reveal).toContainText(/simulated-hasty/i);
+});
+
+test("training path records evidence feedback, retries and resumes the lesson", async ({ page }) => {
+  await page.goto("/eval-lab");
+  await page.getByRole("button", {name: "Continue training"}).click();
+  await page.getByLabel(/Run the CLI on typical input/).check();
+  await page.getByRole("button", {name: "Check my answer"}).click();
+  await expect(page.getByRole("status").filter({hasText:"two observable outcomes"})).toBeVisible();
+  await page.getByRole("button", {name: "Try another case"}).click();
+  await page.getByLabel(/Set the clock to the deadline/).check();
+  await page.getByRole("button", {name: "Check my answer"}).click();
+  await page.getByRole("button", {name: "Next lesson"}).click();
+  await page.reload();
+  await expect(page.getByRole("button", {name: /Read the assignment mastered/i})).toBeVisible();
+  await page.getByLabel(/The run passed after the assertion/).check();
+  await page.getByRole("button", {name: "Check my answer"}).click();
+  await expect(page.getByRole("status").filter({hasText:"rerun the original test"})).toBeVisible();
+  await page.getByRole("button", {name: "Next lesson"}).click();
+  await expect(page.getByTestId("eval-scenario-active")).toBeVisible();
+});
+
+test("right-click a passage, choose a local tutor and return to the same lesson", async ({ page }) => {
+  await page.route("**/api/eval-lab/explain/models", route => route.fulfill({ json: {models: ["first", "second"]} }));
+  await page.route("**/api/eval-lab/explain", route => {
+    expect(route.request().postDataJSON()).toEqual({model: "second", passage: "acceptance check", question: "Give me an example"});
+    return route.fulfill({ json: {answer: "Check the exit code after passing empty input."} });
+  });
+  await page.goto("/eval-lab");
+  await page.getByRole("button", {name:"Continue training"}).click();
+  const prompt = page.locator(".training-home legend");
+  async function highlight() {
+    await prompt.scrollIntoViewIfNeeded();
+    await prompt.evaluate(el => {
+      const offset = el.textContent!.indexOf("acceptance check");
+      const range = document.createRange();
+      range.setStart(el.firstChild!, offset);
+      range.setEnd(el.firstChild!, offset + "acceptance check".length);
+      const selection = window.getSelection()!;
+      selection.removeAllRanges();
+      selection.addRange(range);
+      const rect = range.getBoundingClientRect();
+      return {x: rect.x + 5, y: rect.y + 5};
+    }).then(point => page.mouse.click(point.x, point.y, {button: "right"}));
+  }
+  await prompt.scrollIntoViewIfNeeded();
+  await highlight();
+  const dialog = page.getByRole("dialog", {name: "Explain this passage"});
+  await expect(dialog.locator("blockquote")).toHaveText("acceptance check");
+  await dialog.getByLabel("Local model").selectOption("second");
+  await dialog.getByLabel("Your question").fill("Give me an example");
+  await dialog.getByRole("button", {name:"Ask model"}).click();
+  await expect(dialog).toContainText("Check the exit code");
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(prompt).toBeVisible();
+  await page.reload();
+  await highlight();
+  await expect(page.getByLabel("Local model")).toHaveValue("second");
 });

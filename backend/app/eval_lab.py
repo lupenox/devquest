@@ -1288,6 +1288,7 @@ def get_eval_lab_overview(conn: sqlite3.Connection) -> dict[str, Any]:
     aligned_scenarios: set[str] = set()
     last_by_scenario: dict[str, dict[str, Any]] = {}
 
+    first_by_scenario = {r["scenario_id"]: r for r in sub_rows}  # Descending IDs leave the earliest attempt.
     for r in sub_rows:
         sid = str(r["scenario_id"])
         score = int(r["rubric_score"])
@@ -1337,6 +1338,10 @@ def get_eval_lab_overview(conn: sqlite3.Connection) -> dict[str, Any]:
                 "overall_example": sc["overall_example"],
                 "available_tags": list(sc["available_tags"]),
                 "completed": sid in last_by_scenario,
+                "mastered_review": sid in first_by_scenario and bool(first_by_scenario[sid]["aligned"]) and any(
+                    f"[{line['line']}]" in first_by_scenario[sid]["rationale"]
+                    for line in sc["transcript_a"] + sc["transcript_b"]
+                ),
                 "best_score": best_by_scenario.get(sid, 0),
                 "last_submission": last_by_scenario.get(sid),
             }

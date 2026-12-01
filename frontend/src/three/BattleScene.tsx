@@ -1,209 +1,64 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
-import type { Monster } from '@/game/types';
+import type { Appearance, BattleState, GearSlot, Intent, Monster } from '@/game/types';
+import { getItem } from '@/game/data';
+import { buildHero, animateHero } from './heroModel';
+import { buildMonster } from './monsterModel';
+import { buildAstrolabe } from './Observatory';
+import { disposeRenderer, hasWebGL, lathe, makeRenderer, prefersReducedMotion, radialTexture, starfield, startLoop } from './util';
+
+const art = (p: string) => `${import.meta.env.BASE_URL}art/${p}`;
 
 export interface BattleSceneProps {
   monster: Monster;
-  heroColor: string;
+  appearance: Appearance;
+  equipment: Record<GearSlot, string>;
+  restored: number;
   monsterHp: number;
   heroHp: number;
   heroMp: number;
-  phase: string;
-  /** Changes whenever a new answer result lands. */
+  phase: BattleState['phase'];
+  intent: Intent;
+  /** Increments whenever a new answer result lands. */
   resultKey: number;
+  /** Increments whenever the monster acts. */
+  enemyKey: number;
+  enemyAction: BattleState['lastEnemyAction'];
   correct: boolean | null;
   critical: boolean;
+  spell: boolean;
   combo: number;
 }
 
-type Burst = { pts: THREE.Points; vel: Float32Array; life: number; max: number };
-type Floater = { sprite: THREE.Sprite; life: number; vy: number };
-type Shot = { mesh: THREE.Mesh; t: number; from: THREE.Vector3; to: THREE.Vector3; onHit: () => void; dur: number };
+type Fx = { obj: THREE.Object3D; life: number; max: number; step: (o: THREE.Object3D, k: number, dt: number) => void };
+
+const INTENT_COLOR: Record<Intent, string> = {
+  strike: '#e8d2b0',
+  charge: '#ff7a3d',
+  heavy: '#ff4a2a',
+  hex: '#7fe7ff',
+  mend: '#9dff8a',
+};
 
 function textSprite(text: string, color: string, size = 1) {
   const c = document.createElement('canvas');
   c.width = 512;
   c.height = 160;
   const g = c.getContext('2d')!;
-  g.font = '900 108px Cinzel, serif';
+  g.font = '700 104px "Cormorant SC", Georgia, serif';
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  g.lineWidth = 14;
-  g.strokeStyle = '#1a0606';
+  g.lineWidth = 12;
+  g.strokeStyle = 'rgba(8,8,12,0.9)';
   g.strokeText(text, 256, 84);
-  const grad = g.createLinearGradient(0, 30, 0, 140);
-  grad.addColorStop(0, '#ffffff');
-  grad.addColorStop(1, color);
-  g.fillStyle = grad;
+  g.fillStyle = color;
   g.fillText(text, 256, 84);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
-  s.scale.set(3.2 * size, 1 * size, 1);
+  s.scale.set(2.6 * size, 0.8 * size, 1);
   s.renderOrder = 10;
   return s;
-}
-
-function eye(scale = 1) {
-  const g = new THREE.Group();
-  const white = new THREE.Mesh(new THREE.SphereGeometry(0.16 * scale, 16, 16), new THREE.MeshBasicMaterial({ color: '#fff7d6' }));
-  const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.08 * scale, 12, 12), new THREE.MeshBasicMaterial({ color: '#120408' }));
-  pupil.position.z = 0.11 * scale;
-  g.add(white, pupil);
-  return g;
-}
-
-function buildMonster(m: Monster) {
-  const root = new THREE.Group();
-  const body = new THREE.Group();
-  root.add(body);
-  const col = new THREE.Color(m.color);
-  const mat = new THREE.MeshStandardMaterial({ color: col, roughness: 0.35, metalness: 0.15, emissive: col.clone().multiplyScalar(0.25) });
-  const dark = new THREE.MeshStandardMaterial({ color: col.clone().multiplyScalar(0.45), roughness: 0.6 });
-  const glow = new THREE.MeshBasicMaterial({ color: col.clone().lerp(new THREE.Color('#ffffff'), 0.4) });
-  const parts: THREE.Object3D[] = [];
-  let eyeY = 1.2;
-  let eyeZ = 0.8;
-  let eyeSpread = 0.35;
-  switch (m.shape) {
-    case 'slime': {
-      const blob = new THREE.Mesh(new THREE.SphereGeometry(1.2, 40, 30), new THREE.MeshPhysicalMaterial({ color: col, roughness: 0.1, transmission: 0.35, thickness: 1, emissive: col.clone().multiplyScalar(0.2), clearcoat: 1 }));
-      blob.scale.set(1, 0.78, 1);
-      blob.position.y = 0.9;
-      body.add(blob);
-      const core = new THREE.Mesh(new THREE.IcosahedronGeometry(0.35, 0), glow);
-      core.position.y = 0.85;
-      body.add(core);
-      parts.push(core);
-      eyeY = 1.25; eyeZ = 1.0;
-      break;
-    }
-    case 'golem': {
-      const torso = new THREE.Mesh(new THREE.BoxGeometry(1.7, 1.6, 1.1), mat);
-      torso.position.y = 1.5;
-      const head = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.7, 0.8), dark);
-      head.position.y = 2.65;
-      const seam = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.6, 1.15), glow);
-      seam.position.y = 1.5;
-      body.add(torso, head, seam);
-      for (const sx of [-1, 1]) {
-        const arm = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.5, 0.55), dark);
-        arm.position.set(sx * 1.15, 1.3, 0);
-        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.8, 0.6), dark);
-        leg.position.set(sx * 0.45, 0.4, 0);
-        body.add(arm, leg);
-        parts.push(arm);
-      }
-      eyeY = 2.7; eyeZ = 0.42; eyeSpread = 0.22;
-      break;
-    }
-    case 'wraith': {
-      const cloak = new THREE.Mesh(new THREE.ConeGeometry(1, 2.6, 24, 1, true), new THREE.MeshStandardMaterial({ color: col, transparent: true, opacity: 0.75, side: THREE.DoubleSide, emissive: col.clone().multiplyScalar(0.35) }));
-      cloak.position.y = 1.6;
-      cloak.rotation.x = Math.PI;
-      const hood = new THREE.Mesh(new THREE.SphereGeometry(0.6, 24, 16), dark);
-      hood.position.y = 2.9;
-      body.add(cloak, hood);
-      for (let i = 0; i < 4; i++) {
-        const orb = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 12), glow);
-        parts.push(orb);
-        body.add(orb);
-      }
-      eyeY = 2.92; eyeZ = 0.45; eyeSpread = 0.2;
-      break;
-    }
-    case 'serpent': {
-      for (let i = 0; i < 12; i++) {
-        const r = 0.55 - i * 0.03;
-        const seg = new THREE.Mesh(new THREE.SphereGeometry(r, 20, 16), i % 2 ? mat : dark);
-        parts.push(seg);
-        body.add(seg);
-      }
-      eyeY = 2.6; eyeZ = 0.45; eyeSpread = 0.22;
-      break;
-    }
-    case 'dragon': {
-      const torso = new THREE.Mesh(new THREE.DodecahedronGeometry(1.3, 0), mat);
-      torso.position.y = 1.7;
-      torso.scale.set(1.2, 1, 1);
-      const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.55, 1.4, 12), dark);
-      neck.position.set(0, 3, 0.3);
-      const head = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.8, 1.3), mat);
-      head.position.set(0, 3.8, 0.5);
-      body.add(torso, neck, head);
-      for (const sx of [-1, 1]) {
-        const horn = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.8, 8), glow);
-        horn.position.set(sx * 0.38, 4.4, 0.3);
-        horn.rotation.z = -sx * 0.4;
-        const wing = new THREE.Mesh(new THREE.ConeGeometry(1.5, 2.8, 3), new THREE.MeshStandardMaterial({ color: col.clone().multiplyScalar(0.6), side: THREE.DoubleSide, transparent: true, opacity: 0.85 }));
-        wing.position.set(sx * 1.9, 2.4, -0.4);
-        wing.rotation.z = sx * 1.1;
-        wing.scale.z = 0.1;
-        body.add(horn, wing);
-        parts.push(wing);
-      }
-      for (let i = 0; i < 6; i++) {
-        const rune = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.25, 0.25), glow);
-        parts.push(rune);
-        body.add(rune);
-      }
-      eyeY = 3.9; eyeZ = 1.15; eyeSpread = 0.3;
-      break;
-    }
-    case 'cube': {
-      const cube = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.5, 1.5), mat);
-      cube.position.y = 1.4;
-      const edges = new THREE.LineSegments(new THREE.EdgesGeometry(cube.geometry), new THREE.LineBasicMaterial({ color: '#fff3b0' }));
-      cube.add(edges);
-      body.add(cube);
-      parts.push(cube);
-      eyeY = 1.55; eyeZ = 0.78; eyeSpread = 0.32;
-      break;
-    }
-  }
-  const eyes = new THREE.Group();
-  for (const sx of [-1, 1]) {
-    const e = eye(m.isBoss ? 1.3 : 1);
-    e.position.set(sx * eyeSpread, eyeY, eyeZ);
-    eyes.add(e);
-  }
-  body.add(eyes);
-  if (m.isBoss) root.scale.setScalar(1.15);
-  return { root, body, parts, mats: [mat, dark] };
-}
-
-function buildHero(color: string) {
-  const root = new THREE.Group();
-  const c = new THREE.Color(color);
-  const robe = new THREE.MeshStandardMaterial({ color: c.clone().multiplyScalar(0.55), roughness: 0.5, emissive: c.clone().multiplyScalar(0.08) });
-  const trim = new THREE.MeshStandardMaterial({ color: '#f4c045', metalness: 0.8, roughness: 0.3 });
-  const skin = new THREE.MeshStandardMaterial({ color: '#e9b98c', roughness: 0.6 });
-  const body = new THREE.Mesh(new THREE.ConeGeometry(0.75, 2.1, 20), robe);
-  body.position.y = 1.05;
-  const belt = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.06, 8, 24), trim);
-  belt.position.y = 1.3;
-  belt.rotation.x = Math.PI / 2;
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.36, 24, 20), skin);
-  head.position.y = 2.35;
-  const hat = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.7, 20), robe);
-  hat.position.y = 2.8;
-  const visor = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.1, 0.1), new THREE.MeshBasicMaterial({ color }));
-  visor.position.set(0, 2.38, 0.32);
-  const staffArm = new THREE.Group();
-  staffArm.position.set(0.55, 1.6, 0.1);
-  const staff = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.4, 8), trim);
-  staff.position.y = 0.3;
-  const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.22, 0), new THREE.MeshBasicMaterial({ color }));
-  gem.position.y = 1.6;
-  staffArm.add(staff, gem);
-  const shield = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.08, 6), trim);
-  shield.rotation.z = Math.PI / 2;
-  shield.position.set(-0.6, 1.4, 0.2);
-  root.add(body, belt, head, hat, visor, staffArm, shield);
-  const light = new THREE.PointLight(color, 6, 4);
-  light.position.copy(gem.position).add(staffArm.position);
-  root.add(light);
-  return { root, staffArm, gem, mats: [robe, skin] };
 }
 
 export default function BattleScene(props: BattleSceneProps) {
@@ -211,350 +66,435 @@ export default function BattleScene(props: BattleSceneProps) {
   const propsRef = useRef(props);
   propsRef.current = props;
   const apiRef = useRef<{ update: (p: BattleSceneProps) => void } | null>(null);
+  const [failed, setFailed] = useState(() => !hasWebGL());
+  const gearKey = JSON.stringify([props.appearance, props.equipment]);
 
   useEffect(() => {
+    if (failed) return;
     const mount = mountRef.current!;
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
-    mount.appendChild(renderer.domElement);
+    const renderer = makeRenderer(mount);
+    if (!renderer) {
+      setFailed(true);
+      return;
+    }
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
+    const still = prefersReducedMotion();
+    const p0 = propsRef.current;
     const scene = new THREE.Scene();
-    scene.fog = new THREE.Fog('#071318', 12, 30);
-    const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
-    const camBase = new THREE.Vector3(0, 3.6, 11);
-    camera.position.copy(camBase);
-    camera.lookAt(0, 1.6, 0);
+    scene.fog = new THREE.FogExp2('#0a0e15', 0.045);
+    const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 300);
+    const camBase = new THREE.Vector3(0, 2.6, 10);
+    const look = new THREE.Vector3(0, 1.4, 0);
 
-    scene.add(new THREE.HemisphereLight('#9ff5ff', '#3a0a10', 1.1));
-    const key = new THREE.DirectionalLight('#ffe3a6', 2.2);
-    key.position.set(-4, 8, 6);
+    scene.add(new THREE.HemisphereLight('#6d8fa8', '#24130a', 0.6));
+    const key = new THREE.DirectionalLight('#ffd7b0', 2.2);
+    key.position.set(-4, 7, 5);
+    key.castShadow = true;
+    key.shadow.mapSize.set(1024, 1024);
+    key.shadow.camera.left = -6;
+    key.shadow.camera.right = 6;
+    key.shadow.camera.top = 6;
+    key.shadow.camera.bottom = -6;
     scene.add(key);
-    const rim = new THREE.PointLight('#ff3048', 30, 20);
-    rim.position.set(4, 4, -4);
+    const rim = new THREE.DirectionalLight('#7fe7ff', 2.6);
+    rim.position.set(3, 5, -6);
     scene.add(rim);
+    const brazierL = new THREE.PointLight('#ff6a2a', 14, 9, 1.8);
+    brazierL.position.set(-5, 1.4, -1.5);
+    const brazierR = new THREE.PointLight('#ff6a2a', 14, 9, 1.8);
+    brazierR.position.set(5, 1.4, -1.5);
+    scene.add(brazierL, brazierR);
+    const intentLight = new THREE.PointLight(INTENT_COLOR[p0.intent], 0, 6, 1.6);
+    scene.add(intentLight);
 
-    // Arena floor: glowing hex grid disc
-    const floorMat = new THREE.ShaderMaterial({
-      transparent: true,
-      uniforms: { uTime: { value: 0 }, uColor: { value: new THREE.Color(props.monster.color) } },
-      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
-      fragmentShader: `uniform float uTime; uniform vec3 uColor; varying vec2 vUv;
-        void main(){ vec2 p = (vUv-0.5)*2.0; float r = length(p);
-          vec2 g = abs(fract(p*8.0)-0.5); float line = smoothstep(0.47,0.5,max(g.x,g.y));
-          float ring = smoothstep(0.02,0.0,abs(r-0.92)) + 0.6*smoothstep(0.015,0.0,abs(r-0.6+0.03*sin(uTime)));
-          vec3 base = mix(vec3(0.02,0.08,0.09), uColor*0.25, r);
-          vec3 col = base + vec3(0.1,0.9,0.8)*line*0.35*(1.0-r) + vec3(1.0,0.8,0.3)*ring;
-          float a = smoothstep(1.0,0.85,r);
-          gl_FragColor = vec4(col, a); }`,
-    });
-    const floor = new THREE.Mesh(new THREE.CircleGeometry(9, 64), floorMat);
+    // Floor: obsidian disc with copper inlay rings
+    const floor = new THREE.Mesh(new THREE.CircleGeometry(14, 64), new THREE.MeshPhysicalMaterial({ color: '#0c0d12', roughness: 0.25, metalness: 0.3, clearcoat: 0.8 }));
     floor.rotation.x = -Math.PI / 2;
+    floor.receiveShadow = true;
     scene.add(floor);
-
-    // Stars / motes
-    const moteGeo = new THREE.BufferGeometry();
-    const N = 400;
-    const mp = new Float32Array(N * 3);
-    for (let i = 0; i < N; i++) {
-      mp[i * 3] = (Math.random() - 0.5) * 30;
-      mp[i * 3 + 1] = Math.random() * 12;
-      mp[i * 3 + 2] = (Math.random() - 0.5) * 20 - 4;
+    const inlayMat = new THREE.MeshStandardMaterial({ color: '#b87333', metalness: 0.9, roughness: 0.35, emissive: '#4a1e08', emissiveIntensity: 0.6 });
+    for (const r of [2.2, 4.6, 5.0]) {
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(r, 0.022, 6, 96), inlayMat);
+      ring.rotation.x = Math.PI / 2;
+      ring.position.y = 0.01;
+      scene.add(ring);
     }
-    moteGeo.setAttribute('position', new THREE.BufferAttribute(mp, 3));
-    const motes = new THREE.Points(moteGeo, new THREE.PointsMaterial({ color: '#7ff5e1', size: 0.06, transparent: true, opacity: 0.8 }));
-    scene.add(motes);
-
-    // Code monoliths in background
-    const pillarMat = new THREE.MeshStandardMaterial({ color: '#0b2227', emissive: '#0a3a38', roughness: 0.8 });
+    for (let i = 0; i < 24; i++) {
+      const a = (i / 24) * Math.PI * 2;
+      const tk = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.01, i % 6 === 0 ? 0.5 : 0.22), inlayMat);
+      tk.position.set(Math.cos(a) * 4.8, 0.01, Math.sin(a) * 4.8);
+      tk.rotation.y = -a + Math.PI / 2;
+      scene.add(tk);
+    }
+    // Broken columns
+    const colMat = new THREE.MeshStandardMaterial({ color: '#15161c', roughness: 0.5, metalness: 0.2 });
     for (let i = 0; i < 7; i++) {
-      const h = 3 + Math.random() * 5;
-      const p = new THREE.Mesh(new THREE.BoxGeometry(0.8, h, 0.8), pillarMat);
-      const a = (i / 6) * Math.PI - Math.PI;
-      p.position.set(Math.cos(a) * 11, h / 2, Math.sin(a) * 6 - 6);
-      p.rotation.y = Math.random();
-      scene.add(p);
+      const a = Math.PI + 0.25 + (i / 6) * (Math.PI - 0.5);
+      const h = 2 + ((i * 37) % 5) * 0.8;
+      const col = lathe([[0.45, 0], [0.42, 0.2], [0.32, 0.3], [0.3, h - 0.2], [0.38, h]], 12, colMat);
+      col.position.set(Math.cos(a) * 8, 0, Math.sin(a) * 6 - 1);
+      col.rotation.z = ((i % 3) - 1) * 0.04;
+      col.castShadow = true;
+      scene.add(col);
+    }
+    for (const b of [brazierL, brazierR]) {
+      const bowl = lathe([[0.05, 0], [0.12, 0.9], [0.35, 1.05], [0.38, 1.2]], 16, inlayMat);
+      bowl.position.set(b.position.x, 0, b.position.z);
+      const fire = new THREE.Sprite(new THREE.SpriteMaterial({ map: radialTexture('rgba(255,170,90,1)', 'rgba(255,80,20,0)'), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+      fire.scale.set(1.1, 1.4, 1);
+      fire.position.set(b.position.x, 1.5, b.position.z);
+      fire.name = 'fire';
+      scene.add(bowl, fire);
+    }
+    const stars = starfield(900, 120, '#d6f3ff', 0.45);
+    scene.add(stars);
+    const astro = buildAstrolabe(p0.restored);
+    astro.group.position.set(0, 11, -26);
+    astro.group.scale.setScalar(2.4);
+    astro.coreLight.intensity = 0;
+    scene.add(astro.group);
+    const mistTex = radialTexture('rgba(140,170,190,0.3)', 'rgba(140,170,190,0)');
+    for (let i = 0; i < 8; i++) {
+      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: mistTex, transparent: true, depthWrite: false, opacity: 0.5 }));
+      s.position.set(-10 + i * 3, 0.6, -4 - (i % 3) * 2);
+      s.scale.setScalar(6);
+      scene.add(s);
     }
 
-    const hero = buildHero(props.heroColor);
-    const heroHome = new THREE.Vector3(-3.2, 0, 0.5);
+    // Combatants
+    const hero = buildHero(p0.appearance, { weapon: getItem(p0.equipment.weapon), armor: getItem(p0.equipment.armor), relic: getItem(p0.equipment.relic) });
+    const heroHome = new THREE.Vector3(-2.3, 0, 0.6);
     hero.root.position.copy(heroHome);
-    hero.root.rotation.y = 0.6;
+    hero.root.rotation.y = 1.0;
+    hero.root.scale.setScalar(1.35);
     scene.add(hero.root);
 
-    const mon = buildMonster(props.monster);
-    const monHome = new THREE.Vector3(3, 0, -0.3);
+    const mon = buildMonster(p0.monster);
+    const monHome = new THREE.Vector3(2.4, 0, -0.2);
     mon.root.position.copy(monHome);
-    mon.root.rotation.y = -0.5;
+    mon.root.rotation.y = -0.65;
     scene.add(mon.root);
+    const monScale = mon.root.scale.x;
 
-    const bursts: Burst[] = [];
-    const floaters: Floater[] = [];
-    const shots: Shot[] = [];
+    // Intent tell props
+    const sigil = new THREE.Group();
+    const sigilMat = new THREE.MeshStandardMaterial({ color: '#000', emissive: '#7fe7ff', emissiveIntensity: 2.5, transparent: true, opacity: 0 });
+    const s1 = new THREE.Mesh(new THREE.TorusGeometry(1.3, 0.02, 6, 64), sigilMat);
+    const s2 = new THREE.Mesh(new THREE.TorusGeometry(1.0, 0.012, 6, 6), sigilMat);
+    sigil.add(s1, s2);
+    for (let i = 0; i < 8; i++) {
+      const g = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.03, 0.03), sigilMat);
+      const a = (i / 8) * Math.PI * 2;
+      g.position.set(Math.cos(a) * 1.15, Math.sin(a) * 1.15, 0);
+      g.rotation.z = a;
+      sigil.add(g);
+    }
+    sigil.rotation.x = Math.PI / 2;
+    scene.add(sigil);
+    const chargeHalo = new THREE.Sprite(new THREE.SpriteMaterial({ map: radialTexture('rgba(255,110,40,0.9)', 'rgba(255,60,20,0)'), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 }));
+    scene.add(chargeHalo);
+    const shieldMat = new THREE.MeshStandardMaterial({ color: '#b87333', metalness: 0.8, roughness: 0.3, emissive: '#ff7a3d', emissiveIntensity: 0.6, transparent: true, opacity: 0, side: THREE.DoubleSide });
+    const shield = new THREE.Mesh(new THREE.CircleGeometry(0.9, 6), shieldMat);
+    shield.position.set(heroHome.x + 0.9, 1.4, heroHome.z + 0.2);
+    shield.rotation.y = Math.PI / 2 - 0.4;
+    scene.add(shield);
+    const comboRing = new THREE.Mesh(new THREE.TorusGeometry(0.9, 0.025, 6, 48), new THREE.MeshBasicMaterial({ color: '#7fe7ff', transparent: true, opacity: 0 }));
+    comboRing.rotation.x = Math.PI / 2;
+    comboRing.position.set(heroHome.x, 0.03, heroHome.z);
+    scene.add(comboRing);
+
+    const fxs: Fx[] = [];
     const timers: number[] = [];
+    const later = (ms: number, fn: () => void) => timers.push(window.setTimeout(fn, still ? Math.min(ms, 150) : ms));
     let shake = 0;
-    let heroLunge = 0;
-    let monLunge = 0;
-    let monFlash = 0;
+    let swing = 0;
     let heroFlash = 0;
+    let monFlash = 0;
+    let monLunge = 0;
+    let monKnock = 0;
     let monDying = 0;
     let heroDying = 0;
-    let comboAura = 0;
+    let shieldT = 0;
+    let curIntent: Intent = p0.intent;
+    let comboLvl = Math.min(p0.combo, 6) / 6;
 
-    const burst = (at: THREE.Vector3, color: string, count = 60, speed = 4) => {
-      const g = new THREE.BufferGeometry();
-      const pos = new Float32Array(count * 3);
-      const vel = new Float32Array(count * 3);
-      for (let i = 0; i < count; i++) {
-        pos[i * 3] = at.x; pos[i * 3 + 1] = at.y; pos[i * 3 + 2] = at.z;
-        const v = new THREE.Vector3().randomDirection().multiplyScalar(speed * (0.4 + Math.random()));
-        vel[i * 3] = v.x; vel[i * 3 + 1] = v.y + 1.5; vel[i * 3 + 2] = v.z;
-      }
-      g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-      const pts = new THREE.Points(g, new THREE.PointsMaterial({ color, size: 0.14, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
-      scene.add(pts);
-      bursts.push({ pts, vel, life: 1.1, max: 1.1 });
+    const addFx = (obj: THREE.Object3D, life: number, step: Fx['step']) => {
+      scene.add(obj);
+      fxs.push({ obj, life, max: life, step });
     };
+    const monCenter = () => mon.root.position.clone().add(new THREE.Vector3(0, mon.center * monScale, 0));
+    const heroCenter = () => hero.root.position.clone().add(new THREE.Vector3(0, 1.4, 0));
     const floatText = (at: THREE.Vector3, text: string, color: string, size = 1) => {
       const s = textSprite(text, color, size);
       s.position.copy(at);
-      scene.add(s);
-      floaters.push({ sprite: s, life: 1.4, vy: 1.6 });
+      addFx(s, 1.5, (o, k, dt) => {
+        o.position.y += dt * 0.9;
+        (o as THREE.Sprite).material.opacity = Math.min(1, k * 2);
+      });
     };
-    const later = (ms: number, fn: () => void) => timers.push(window.setTimeout(fn, ms));
-    const monCenter = () => mon.root.position.clone().add(new THREE.Vector3(0, props.monster.shape === 'dragon' ? 2.6 : 1.6, 0));
-    const heroCenter = () => hero.root.position.clone().add(new THREE.Vector3(0, 1.6, 0));
-
-    const fire = (crit: boolean, onHit: () => void) => {
-      heroLunge = 1;
-      const m = new THREE.Mesh(new THREE.IcosahedronGeometry(crit ? 0.45 : 0.3, 1), new THREE.MeshBasicMaterial({ color: crit ? '#ffd34d' : propsRef.current.heroColor }));
-      const from = heroCenter().add(new THREE.Vector3(0.6, 1.2, 0));
+    const burst = (at: THREE.Vector3, color: string, count = 50, speed = 3) => {
+      const g = new THREE.BufferGeometry();
+      const pos = new Float32Array(count * 3);
+      const vel: number[] = [];
+      for (let i = 0; i < count; i++) {
+        pos.set([at.x, at.y, at.z], i * 3);
+        const v = new THREE.Vector3().randomDirection().multiplyScalar(speed * (0.3 + Math.random()));
+        vel.push(v.x, v.y + 1, v.z);
+      }
+      g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      const pts = new THREE.Points(g, new THREE.PointsMaterial({ color, size: 0.09, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+      addFx(pts, 1.0, (o, k, dt) => {
+        const a = (o as THREE.Points).geometry.getAttribute('position') as THREE.BufferAttribute;
+        for (let i = 0; i < count; i++) {
+          vel[i * 3 + 1] -= 4 * dt;
+          a.setXYZ(i, a.getX(i) + vel[i * 3] * dt, a.getY(i) + vel[i * 3 + 1] * dt, a.getZ(i) + vel[i * 3 + 2] * dt);
+        }
+        a.needsUpdate = true;
+        ((o as THREE.Points).material as THREE.PointsMaterial).opacity = k;
+      });
+    };
+    const bolt = (from: THREE.Vector3, to: THREE.Vector3, color: string, dur: number, onHit: () => void, size = 0.18) => {
+      const m = new THREE.Mesh(new THREE.IcosahedronGeometry(size, 1), new THREE.MeshStandardMaterial({ color: '#000', emissive: color, emissiveIntensity: 3 }));
+      const lt = new THREE.PointLight(color, 6, 4, 2);
+      m.add(lt);
       m.position.copy(from);
-      scene.add(m);
-      shots.push({ mesh: m, t: 0, from, to: monCenter(), onHit, dur: 0.38 });
+      let done = false;
+      addFx(m, dur, (o, k) => {
+        const u = 1 - k;
+        o.position.lerpVectors(from, to, u);
+        o.position.y += Math.sin(u * Math.PI) * 0.8;
+        o.rotation.x += 0.2;
+        if (k <= 0.02 && !done) {
+          done = true;
+          onHit();
+        }
+      });
     };
 
-    let prev = { monsterHp: props.monsterHp, heroHp: props.heroHp, resultKey: props.resultKey, phase: props.phase, heroMp: props.heroMp };
+    let prev = { ...p0 };
     const update = (p: BattleSceneProps) => {
       const dMon = prev.monsterHp - p.monsterHp;
-      const dHero = prev.heroHp - p.heroHp;
-      const newResult = p.resultKey !== prev.resultKey;
       let delay = 0;
-      if (dMon > 0) {
-        delay = 560;
-        const crit = p.critical;
-        fire(crit, () => {
-          monFlash = 1;
-          shake = crit ? 0.5 : 0.22;
-          burst(monCenter(), crit ? '#ffd34d' : p.heroColor, crit ? 140 : 70, crit ? 6 : 4);
-          floatText(monCenter().add(new THREE.Vector3(0, 1.4, 0)), `-${dMon}`, crit ? '#ffcf3a' : '#ffffff', crit ? 1.4 : 1);
-          if (crit) floatText(monCenter().add(new THREE.Vector3(0, 2.6, 0)), 'CRITICAL', '#ff4d5a', 0.9);
-          if (p.combo > 1) floatText(heroCenter().add(new THREE.Vector3(0, 2.2, 0)), `${p.combo}x COMBO`, '#3fe8cf', 0.8);
+      if (p.resultKey !== prev.resultKey) {
+        if (dMon > 0) {
+          delay = 900;
+          swing = 1;
+          const hit = () => {
+            monFlash = 1;
+            monKnock = 1;
+            shake = p.critical ? 0.35 : 0.15;
+            burst(monCenter(), p.critical ? '#ffd08a' : p.spell ? '#7fe7ff' : '#ffb27a', p.critical ? 110 : 60, p.critical ? 5 : 3.2);
+            floatText(monCenter().add(new THREE.Vector3(0, 1.2, 0)), `${dMon}`, p.critical ? '#ffcf8a' : p.correct ? '#f4e6cf' : '#a8a39a', p.critical ? 1.4 : 1);
+            if (p.critical) floatText(monCenter().add(new THREE.Vector3(0, 2.1, 0)), 'Critical', '#ff9a5a', 0.8);
+            else if (!p.correct) floatText(monCenter().add(new THREE.Vector3(0, 2.0, 0)), 'Glancing', '#a8a39a', 0.7);
+          };
+          if (p.spell) {
+            const from = hero.root.position.clone().add(new THREE.Vector3(0.1, 1.9, 0.6));
+            later(250, () => bolt(from, monCenter(), '#7fe7ff', 0.45, hit, p.critical ? 0.26 : 0.18));
+          } else later(380, hit);
+        } else if (p.correct === false) {
+          delay = 600;
+          swing = 0.5;
+          burst(hero.root.position.clone().add(new THREE.Vector3(0.5, 1.9, 0.4)), '#7a7670', 30, 1.2);
+          floatText(heroCenter().add(new THREE.Vector3(0.3, 1.4, 0)), 'Fizzled', '#a8a39a', 0.8);
+        }
+      }
+      if (p.enemyKey !== prev.enemyKey && p.enemyAction) {
+        const ea = p.enemyAction;
+        later(delay, () => {
+          const hurt = () => {
+            if (ea.damage > 0) {
+              heroFlash = 1;
+              shake = Math.max(shake, ea.intent === 'heavy' ? 0.45 : 0.18);
+              burst(heroCenter(), ea.intent === 'hex' ? '#7fe7ff' : '#ff6a3a', 50, 2.6);
+              floatText(heroCenter().add(new THREE.Vector3(0, 1.2, 0)), `${ea.damage}`, '#ff7a6a', ea.intent === 'heavy' ? 1.3 : 1);
+            }
+            if (ea.drained > 0) floatText(heroCenter().add(new THREE.Vector3(0.4, 1.9, 0)), `-${ea.drained} Aether`, '#7fe7ff', 0.7);
+            if (ea.guarded) {
+              shieldT = 1;
+              floatText(heroCenter().add(new THREE.Vector3(-0.2, 2.3, 0)), 'Guarded', '#e7a96b', 0.75);
+            }
+          };
+          if (ea.intent === 'strike' || ea.intent === 'heavy') {
+            monLunge = 1;
+            if (ea.guarded) shieldT = 1;
+            later(300, hurt);
+          } else if (ea.intent === 'hex') {
+            bolt(monCenter(), heroCenter(), '#7fe7ff', 0.5, hurt, 0.16);
+          } else if (ea.intent === 'mend') {
+            burst(monCenter(), '#9dff8a', 70, 1.6);
+            if (ea.healed > 0) floatText(monCenter().add(new THREE.Vector3(0, 1.4, 0)), `+${ea.healed}`, '#9dff8a', 0.9);
+          } else if (ea.intent === 'charge') {
+            burst(monCenter(), '#ff7a3d', 60, 1.2);
+            shake = Math.max(shake, 0.08);
+          }
         });
-      } else if (newResult && p.correct === false) {
-        delay = 450;
-        heroLunge = 0.5;
-        burst(heroCenter().add(new THREE.Vector3(0.6, 1.2, 0)), '#6b7a80', 40, 1.5);
-        floatText(heroCenter().add(new THREE.Vector3(0.5, 2.2, 0)), 'FIZZLE', '#9aa7ad', 0.8);
       }
       if (p.heroHp > prev.heroHp) {
-        burst(heroCenter(), '#5dff9e', 50, 2);
-        floatText(heroCenter().add(new THREE.Vector3(0, 1.6, 0)), `+${p.heroHp - prev.heroHp + Math.max(0, dHero)}`, '#5dff9e', 0.9);
+        burst(heroCenter(), '#ffb27a', 40, 1.6);
+        floatText(heroCenter().add(new THREE.Vector3(0, 1.4, 0)), `+${p.heroHp - prev.heroHp}`, '#ffb27a', 0.9);
       }
-      if (p.heroMp > prev.heroMp) {
-        burst(heroCenter(), '#3fd7ff', 50, 2);
-        floatText(heroCenter().add(new THREE.Vector3(0, 1.9, 0)), `+${p.heroMp - prev.heroMp} MP`, '#3fd7ff', 0.8);
+      if (p.heroMp > prev.heroMp + 0) {
+        floatText(heroCenter().add(new THREE.Vector3(0.3, 1.8, 0)), `+${p.heroMp - prev.heroMp} Aether`, '#7fe7ff', 0.7);
       }
-      if (dHero > 0 || (p.heroHp < prev.heroHp)) {
-        const dmg = prev.heroHp - p.heroHp;
-        later(delay, () => {
-          monLunge = 1;
-          later(260, () => {
-            heroFlash = 1;
-            shake = Math.max(shake, 0.25);
-            burst(heroCenter(), propsRef.current.monster.color, 60, 3.5);
-            if (dmg > 0) floatText(heroCenter().add(new THREE.Vector3(0, 1.3, 0)), `-${dmg}`, '#ff5a64', 1);
-          });
-        });
-      }
-      if (p.phase === 'victory' && prev.phase !== 'victory') later(200, () => { monDying = 0.001; burst(monCenter(), '#ffd34d', 200, 7); });
-      if (p.phase === 'defeat' && prev.phase !== 'defeat') later(200, () => { heroDying = 0.001; });
-      if (p.phase === 'fled' && prev.phase !== 'fled') burst(heroCenter(), '#aaa', 80, 3);
-      comboAura = Math.min(p.combo, 6) / 6;
-      prev = { monsterHp: p.monsterHp, heroHp: p.heroHp, resultKey: p.resultKey, phase: p.phase, heroMp: p.heroMp };
+      if (p.phase === 'victory' && prev.phase !== 'victory') later(300, () => { monDying = 0.001; burst(monCenter(), '#ffcf8a', 160, 5); });
+      if (p.phase === 'defeat' && prev.phase !== 'defeat') later(delay + 400, () => (heroDying = 0.001));
+      if (p.phase === 'choose' && prev.phase === 'defeat') heroDying = 0;
+      curIntent = p.intent;
+      comboLvl = Math.min(p.combo, 6) / 6;
+      prev = { ...p };
     };
     apiRef.current = { update };
 
-    const aura = new THREE.Mesh(new THREE.TorusGeometry(1.1, 0.05, 8, 48), new THREE.MeshBasicMaterial({ color: '#3fe8cf', transparent: true, opacity: 0 }));
-    aura.rotation.x = Math.PI / 2;
-    aura.position.y = 0.05;
-    hero.root.add(aura);
-
     const resize = () => {
-      const w = mount.clientWidth;
-      const h = mount.clientHeight;
-      renderer.setSize(w, h);
+      const w = mount.clientWidth || 1;
+      const h = mount.clientHeight || 1;
+      renderer.setSize(w, h, false);
       camera.aspect = w / h;
-      camera.position.z = w < 640 ? 15 : 11;
-      camBase.z = camera.position.z;
+      const ar = w / h;
+      camBase.set(0, ar < 1 ? 3.2 : 2.6, ar < 0.8 ? 14.5 : ar < 1.3 ? 11.5 : 9.5);
       camera.updateProjectionMatrix();
     };
     resize();
     const ro = new ResizeObserver(resize);
     ro.observe(mount);
 
-    const clock = new THREE.Clock();
-    let raf = 0;
-    const tick = () => {
-      raf = requestAnimationFrame(tick);
-      const dt = Math.min(clock.getDelta(), 0.05);
-      const t = clock.elapsedTime;
-      floorMat.uniforms.uTime.value = t;
-      motes.rotation.y = t * 0.02;
-
-      // hero idle + lunge
-      heroLunge = Math.max(0, heroLunge - dt * 2.6);
-      const lungeX = Math.sin(heroLunge * Math.PI) * 1.2;
-      hero.root.position.set(heroHome.x + lungeX, heroHome.y + Math.sin(t * 2) * 0.06, heroHome.z);
-      hero.staffArm.rotation.z = -0.2 - Math.sin(heroLunge * Math.PI) * 1.1 + Math.sin(t * 1.5) * 0.05;
-      hero.gem.rotation.y = t * 2;
+    const white = new THREE.Color('#ffffff');
+    const red = new THREE.Color('#ff3a2a');
+    const tellCol = new THREE.Color();
+    const stop = startLoop((dt, t) => {
+      const k = still ? 0 : 1;
+      // Hero
+      swing = Math.max(0, swing - dt * 1.8);
+      const sw = Math.sin(Math.min(1, swing) * Math.PI);
+      hero.root.position.set(heroHome.x + sw * 1.4 * k, 0, heroHome.z);
+      animateHero(hero, t, still, sw, shieldT * 0.8);
       heroFlash = Math.max(0, heroFlash - dt * 3);
-      hero.mats.forEach((m) => (m as THREE.MeshStandardMaterial).emissive.setRGB(heroFlash * 1.2, heroFlash * 0.1, heroFlash * 0.1));
+      hero.flashMats.forEach((m) => m.emissive.copy(red).multiplyScalar(heroFlash * 0.6));
       if (heroDying > 0) {
-        heroDying = Math.min(1, heroDying + dt * 1.2);
-        hero.root.rotation.z = heroDying * 1.4;
-        hero.root.position.y -= heroDying * 0.5;
+        heroDying = Math.min(1, heroDying + dt * 1.4);
+        hero.body.rotation.x = -heroDying * 0.35;
+        hero.body.position.y = -heroDying * 0.45;
+      } else {
+        hero.body.rotation.x = 0;
       }
-      (aura.material as THREE.MeshBasicMaterial).opacity = comboAura * (0.5 + 0.3 * Math.sin(t * 6));
-      aura.scale.setScalar(1 + comboAura * 0.4 + Math.sin(t * 4) * 0.05);
+      shieldT = Math.max(0, shieldT - dt * 1.2);
+      shieldMat.opacity = Math.min(0.8, shieldT * 1.4);
+      shield.scale.setScalar(0.8 + shieldT * 0.3);
+      (comboRing.material as THREE.MeshBasicMaterial).opacity = comboLvl * (0.55 + 0.25 * Math.sin(t * 5) * k);
+      comboRing.scale.setScalar(1 + comboLvl * 0.5);
 
-      // monster idle
-      monLunge = Math.max(0, monLunge - dt * 2.4);
-      const ml = Math.sin(monLunge * Math.PI) * -1.6;
-      mon.root.position.x = monHome.x + ml;
-      monFlash = Math.max(0, monFlash - dt * 3);
-      const knock = monFlash * 0.5;
-      mon.body.position.x = knock;
-      const col = new THREE.Color(propsRef.current.monster.color);
-      mon.mats.forEach((m, i) => m.emissive.copy(col).multiplyScalar(i === 0 ? 0.25 : 0.05).lerp(new THREE.Color('#ffffff'), monFlash));
-      const shape = propsRef.current.monster.shape;
-      if (shape === 'slime') {
-        const s = Math.sin(t * 3);
-        mon.body.scale.set(1 + s * 0.08, 1 - s * 0.1, 1 + s * 0.08);
-        mon.parts[0].rotation.set(t, t * 1.3, 0);
-      } else if (shape === 'golem') {
-        mon.body.rotation.y = Math.sin(t * 0.8) * 0.1;
-        mon.parts.forEach((a, i) => (a.rotation.x = Math.sin(t * 1.6 + i * Math.PI) * 0.3));
-        mon.body.position.y = Math.abs(Math.sin(t * 1.6)) * 0.05;
-      } else if (shape === 'wraith') {
-        mon.body.position.y = 0.4 + Math.sin(t * 1.8) * 0.25;
-        mon.parts.forEach((o, i) => {
-          const a = t * 1.5 + (i * Math.PI) / 2;
-          o.position.set(Math.cos(a) * 1.4, 2 + Math.sin(a * 2) * 0.4, Math.sin(a) * 1.4);
-        });
-      } else if (shape === 'serpent') {
-        mon.parts.forEach((s, i) => {
-          const k = i / 11;
-          s.position.set(Math.sin(t * 2 + i * 0.6) * 0.5 * (1 - k * 0.5), 0.5 + (11 - i) * 0.18, -k * 1.2 + Math.cos(t * 2 + i * 0.5) * 0.2);
-        });
-        mon.body.children[mon.body.children.length - 1].position.set(mon.parts[0].position.x, 0, 0);
-      } else if (shape === 'dragon') {
-        mon.body.position.y = Math.sin(t * 1.2) * 0.15;
-        mon.parts.forEach((p, i) => {
-          if (i < 2) p.rotation.y = Math.sin(t * 3) * 0.4 * (i ? 1 : -1);
-          else {
-            const a = t + i;
-            p.position.set(Math.cos(a) * 2.6, 1.8 + Math.sin(a * 1.7) * 1.2, Math.sin(a) * 2);
-            p.rotation.set(t * 2, t, 0);
-          }
-        });
-      } else if (shape === 'cube') {
-        mon.parts[0].rotation.set(t * 0.6, t * 0.9, 0);
-        mon.body.position.y = Math.abs(Math.sin(t * 3)) * 0.6;
-      }
+      // Monster idle + tell
+      mon.idle(t, k);
+      monLunge = Math.max(0, monLunge - dt * 2.2);
+      monKnock = Math.max(0, monKnock - dt * 3);
+      const ml = Math.sin(monLunge * Math.PI);
+      mon.root.position.x = monHome.x - ml * 2.4 * (still ? 0.4 : 1) + monKnock * 0.4;
+      const pulse = 0.5 + 0.5 * Math.sin(t * (curIntent === 'heavy' ? 14 : 6));
+      let sx = 1, sy = 1, lean = 0, rise = 0;
+      if (curIntent === 'strike') lean = 0.08 + Math.sin(t * 3) * 0.04 * k;
+      if (curIntent === 'charge') { sy = 0.9; sx = 1.06; lean = 0.12; }
+      if (curIntent === 'heavy') { sy = 1.12; sx = 1.04; lean = -0.22; rise = 0.25; }
+      if (curIntent === 'mend') { sy = 1 + Math.sin(t * 2) * 0.03 * k; }
+      if (monLunge > 0) lean = 0.35 * ml;
+      mon.body.scale.set(sx, sy, sx);
+      mon.body.rotation.z = lean;
+      mon.root.position.y = rise;
+      if (curIntent === 'heavy' && !still) mon.root.position.z = monHome.z + Math.sin(t * 40) * 0.02;
+      monFlash = Math.max(0, monFlash - dt * 3.5);
+      tellCol.set(INTENT_COLOR[curIntent]);
+      const tellAmt = curIntent === 'charge' ? 0.25 + pulse * 0.25 : curIntent === 'heavy' ? 0.45 + pulse * 0.35 : curIntent === 'mend' ? 0.15 + pulse * 0.1 : 0;
+      mon.flashMats.forEach((m) => m.emissive.copy(tellCol).multiplyScalar(tellAmt).lerp(white, monFlash));
+      intentLight.color.copy(tellCol);
+      intentLight.intensity = (curIntent === 'strike' ? 0.5 : 3 + pulse * 4 * (still ? 0.5 : 1)) * (monDying ? 0 : 1);
+      intentLight.position.copy(monCenter()).add(new THREE.Vector3(-0.8, 0.4, 1));
+      sigilMat.opacity = curIntent === 'hex' && !monDying ? 0.9 : 0;
+      sigilMat.emissive.set(curIntent === 'mend' ? '#9dff8a' : '#7fe7ff');
+      if (curIntent === 'mend' && !monDying) sigilMat.opacity = 0.6;
+      sigil.position.copy(monCenter());
+      sigil.rotation.z = t * 0.8 * (k || 0.1);
+      s2.rotation.z = -t * 1.6 * k;
+      sigil.scale.setScalar(monScale * (1 + (curIntent === 'mend' ? Math.sin(t * 2) * 0.1 * k : 0)));
+      const chargeOn = (curIntent === 'charge' || curIntent === 'heavy') && !monDying;
+      chargeHalo.material.opacity = chargeOn ? (curIntent === 'heavy' ? 0.75 : 0.45) * (0.7 + 0.3 * pulse) : 0;
+      chargeHalo.position.copy(monCenter()).add(new THREE.Vector3(0, 0.2, 0.6));
+      chargeHalo.scale.setScalar((curIntent === 'heavy' ? 3.4 : 2.2) * (0.9 + 0.15 * pulse * k));
       if (monDying > 0) {
-        monDying = Math.min(1, monDying + dt * 0.9);
-        mon.root.scale.setScalar((propsRef.current.monster.isBoss ? 1.15 : 1) * (1 - monDying));
-        mon.root.rotation.y += dt * 8;
+        monDying = Math.min(1, monDying + dt * 0.8);
+        mon.root.scale.setScalar(monScale * (1 - monDying * 0.9));
+        mon.root.position.y = -monDying * 0.6;
+        mon.root.rotation.y += dt * 3 * k;
       }
 
-      // shots
-      for (let i = shots.length - 1; i >= 0; i--) {
-        const s = shots[i];
-        s.t += dt / s.dur;
-        s.mesh.position.lerpVectors(s.from, s.to, Math.min(1, s.t));
-        s.mesh.position.y += Math.sin(Math.min(1, s.t) * Math.PI) * 1.2;
-        s.mesh.rotation.x += dt * 10;
-        if (s.t >= 1) {
-          scene.remove(s.mesh);
-          s.mesh.geometry.dispose();
-          (s.mesh.material as THREE.Material).dispose();
-          shots.splice(i, 1);
-          s.onHit();
-        }
-      }
-      // bursts
-      for (let i = bursts.length - 1; i >= 0; i--) {
-        const b = bursts[i];
-        b.life -= dt;
-        const pos = b.pts.geometry.getAttribute('position') as THREE.BufferAttribute;
-        for (let k = 0; k < pos.count; k++) {
-          b.vel[k * 3 + 1] -= 6 * dt;
-          pos.array[k * 3] += b.vel[k * 3] * dt;
-          pos.array[k * 3 + 1] += b.vel[k * 3 + 1] * dt;
-          pos.array[k * 3 + 2] += b.vel[k * 3 + 2] * dt;
-        }
-        pos.needsUpdate = true;
-        (b.pts.material as THREE.PointsMaterial).opacity = Math.max(0, b.life / b.max);
-        if (b.life <= 0) {
-          scene.remove(b.pts);
-          b.pts.geometry.dispose();
-          (b.pts.material as THREE.Material).dispose();
-          bursts.splice(i, 1);
-        }
-      }
-      for (let i = floaters.length - 1; i >= 0; i--) {
-        const f = floaters[i];
+      // FX
+      for (let i = fxs.length - 1; i >= 0; i--) {
+        const f = fxs[i];
         f.life -= dt;
-        f.sprite.position.y += f.vy * dt;
-        f.vy *= 0.97;
-        f.sprite.material.opacity = Math.min(1, f.life * 1.5);
+        f.step(f.obj, Math.max(0, f.life / f.max), dt);
         if (f.life <= 0) {
-          scene.remove(f.sprite);
-          f.sprite.material.map?.dispose();
-          f.sprite.material.dispose();
-          floaters.splice(i, 1);
+          scene.remove(f.obj);
+          f.obj.traverse((o) => {
+            const mm = o as THREE.Mesh;
+            mm.geometry?.dispose();
+            const mat = mm.material as (THREE.Material & { map?: THREE.Texture | null }) | undefined;
+            mat?.map?.dispose();
+            mat?.dispose();
+          });
+          fxs.splice(i, 1);
         }
       }
-      shake = Math.max(0, shake - dt * 1.2);
-      camera.position.set(camBase.x + (Math.random() - 0.5) * shake, camBase.y + (Math.random() - 0.5) * shake + Math.sin(t * 0.4) * 0.1, camBase.z);
-      camera.lookAt(0, 1.6, 0);
+      scene.traverse((o) => {
+        if (o.name === 'fire') o.scale.set(1.1 + Math.sin(t * 9 + o.position.x) * 0.1 * k, 1.4 + Math.sin(t * 13) * 0.15 * k, 1);
+      });
+      brazierL.intensity = 13 + Math.sin(t * 8) * 2 * k;
+      brazierR.intensity = 13 + Math.sin(t * 7 + 1) * 2 * k;
+      astro.rings.forEach((r) => (r.rotation.y += r.userData.speed * dt * k));
+
+      shake = Math.max(0, shake - dt * 1.1);
+      const sh = still ? 0 : shake;
+      camera.position.set(
+        camBase.x + (Math.random() - 0.5) * sh + Math.sin(t * 0.2) * 0.3 * k,
+        camBase.y + (Math.random() - 0.5) * sh,
+        camBase.z,
+      );
+      camera.lookAt(look);
       renderer.render(scene, camera);
-    };
-    tick();
+    });
 
     return () => {
-      cancelAnimationFrame(raf);
+      stop();
       timers.forEach(clearTimeout);
       ro.disconnect();
       apiRef.current = null;
-      scene.traverse((o) => {
-        const m = o as THREE.Mesh;
-        if (m.geometry) m.geometry.dispose();
-        const mat = m.material as THREE.Material | THREE.Material[] | undefined;
-        if (Array.isArray(mat)) mat.forEach((x) => x.dispose());
-        else mat?.dispose();
-      });
-      renderer.dispose();
-      mount.removeChild(renderer.domElement);
+      mistTex.dispose();
+      disposeRenderer(renderer, scene, mount);
     };
-    // Scene is rebuilt only when the monster or hero class changes.
+    // Rebuilt only when the cast changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [props.monster.id, props.heroColor]);
+  }, [failed, props.monster.id, gearKey]);
 
   useEffect(() => {
     apiRef.current?.update(props);
-  }, [props.monsterHp, props.heroHp, props.heroMp, props.phase, props.resultKey, props.combo]); // eslint-disable-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [props.monsterHp, props.heroHp, props.heroMp, props.phase, props.resultKey, props.enemyKey, props.intent, props.combo]);
 
+  if (failed) {
+    const m = props.monster;
+    const tell = props.intent;
+    return (
+      <div className="absolute inset-0 overflow-hidden" role="img" aria-label={`${m.name}, preparing ${tell}`}>
+        <img src={art('arena.jpg')} alt="" className="absolute inset-0 h-full w-full object-cover opacity-80" />
+        <div className="absolute inset-0 grid place-items-center">
+          <div
+            className={`grid h-40 w-40 place-items-center rounded-full border ${tell === 'heavy' || tell === 'charge' ? 'pulse-ember' : ''}`}
+            style={{ borderColor: INTENT_COLOR[tell], boxShadow: `0 0 60px -10px ${INTENT_COLOR[tell]}`, background: `radial-gradient(circle, ${m.color}55, transparent 70%)` }}
+          >
+            <span className="font-display text-xl text-vellum text-center px-4">{m.name}</span>
+          </div>
+        </div>
+      </div>
+    );
+  }
   return <div ref={mountRef} className="absolute inset-0" data-testid="canvas-battle" />;
 }

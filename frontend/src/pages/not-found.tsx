@@ -1,16 +1,20 @@
 import { Link } from 'wouter';
-import { TopNav } from '@/components/game/chrome';
+import { TopNav, art } from '@/components/game/chrome';
 
 export default function NotFound() {
   return (
-    <div className="min-h-[100dvh]">
-      <TopNav />
-      <main className="mx-auto flex max-w-xl flex-col items-center px-6 py-24 text-center">
-        <p className="gold-text font-logo text-8xl font-black">404</p>
-        <h1 className="mt-4 font-serif text-3xl font-black">You wandered off the map.</h1>
-        <p className="mt-2 text-muted-foreground">This route returned <span className="icode">undefined</span>. Even the Null Void has better signage.</p>
-        <Link href="/" className="ornate-btn mt-8 px-10 py-3 text-lg" data-testid="link-home-404">Return to the Portal</Link>
-      </main>
+    <div className="relative min-h-[100dvh] overflow-hidden">
+      <img src={art('town.jpg')} alt="" className="absolute inset-0 h-full w-full object-cover opacity-30" />
+      <div className="absolute inset-0 bg-gradient-to-t from-background to-background/40" />
+      <div className="relative">
+        <TopNav minimal />
+        <main className="mx-auto flex max-w-xl flex-col items-center px-6 py-28 text-center">
+          <p className="kicker">Off the chart</p>
+          <h1 className="mt-3 font-display text-5xl font-semibold text-vellum">This path leads nowhere.</h1>
+          <p className="mt-3 font-serif text-xl italic text-vellum/75">Even Cartographer Ilse never drew this road. It returned <span className="icode">undefined</span>.</p>
+          <Link href="/" className="btn-copper mt-8 px-10" data-testid="link-home-404">Back to the observatory</Link>
+        </main>
+      </div>
     </div>
   );
 }

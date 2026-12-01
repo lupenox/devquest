@@ -8,10 +8,10 @@ import { Rich } from './chrome';
 export function ChallengePanel({ challenge, onSubmit }: { challenge: Challenge; onSubmit: (a: ChallengeAnswer) => void }) {
   return (
     <div className="rise space-y-3" key={challenge.id}>
-      <div className="flex flex-wrap items-center gap-2 text-[11px] uppercase tracking-widest">
-        <span className="rounded-sm bg-xeno/15 px-2 py-0.5 font-mono font-bold text-xeno" data-testid="text-challenge-tech">{TECH_LABELS[challenge.tech]}</span>
+      <div className="flex flex-wrap items-center gap-2 font-mono text-[10px] uppercase tracking-[0.2em]">
+        <span className="rounded-[2px] border border-star/40 bg-star/10 px-2 py-0.5 text-star" data-testid="text-challenge-tech">{TECH_LABELS[challenge.tech]}</span>
         <span className="text-muted-foreground">{challenge.module}</span>
-        <span className="ml-auto text-gold">{challenge.difficulty} / +{challenge.xp} mastery</span>
+        <span className="ml-auto text-copper">{challenge.difficulty} / +{challenge.xp} mastery</span>
       </div>
       {challenge.kind === 'choice' && <Choice c={challenge} onSubmit={onSubmit} />}
       {challenge.kind === 'fill' && <Fill c={challenge} onSubmit={onSubmit} />}
@@ -22,12 +22,12 @@ export function ChallengePanel({ challenge, onSubmit }: { challenge: Challenge; 
 }
 
 function Prompt({ text }: { text: string }) {
-  return <p className="text-base sm:text-lg leading-snug font-medium" data-testid="text-challenge-prompt"><Rich text={text} /></p>;
+  return <p className="font-serif text-xl sm:text-2xl leading-snug text-vellum" data-testid="text-challenge-prompt"><Rich text={text} /></p>;
 }
 
-function CastButton({ disabled, onClick, label = 'Cast Spell' }: { disabled?: boolean; onClick: () => void; label?: string }) {
+function CastButton({ disabled, onClick, label = 'Cast' }: { disabled?: boolean; onClick: () => void; label?: string }) {
   return (
-    <button type="button" onClick={onClick} disabled={disabled} className="ornate-btn mx-3 flex items-center gap-2 px-7 py-2.5 text-base" data-testid="button-cast">
+    <button type="button" onClick={onClick} disabled={disabled} className="btn-copper w-full sm:w-auto" data-testid="button-cast">
       <Send className="h-4 w-4" /> {label}
     </button>
   );
@@ -53,17 +53,15 @@ function Choice({ c, onSubmit }: { c: Extract<Challenge, { kind: 'choice' }>; on
             type="button"
             onClick={() => onSubmit({ kind: 'choice', index: i })}
             style={{ animationDelay: `${i * 60}ms` }}
-            className="rise group flex items-start gap-3 rounded border border-border bg-black/30 p-3 text-left transition hover:-translate-y-0.5 hover:border-gold hover:bg-gold/10"
+            className="rise group flex min-h-12 items-start gap-3 rounded-[2px] border border-border bg-black/30 p-3 text-left transition hover:border-copper hover:bg-copper/10 focus-visible:border-star"
             data-testid={`button-option-${i}`}
           >
-            <span className="grid h-6 w-6 shrink-0 place-items-center rotate-45 border border-gold/60 bg-crimson/60 font-mono text-xs text-gold group-hover:bg-crimson">
-              <span className="-rotate-45">{i + 1}</span>
-            </span>
+            <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full border border-copper/60 font-mono text-xs text-copper group-hover:bg-copper group-hover:text-ink">{i + 1}</span>
             <span className="text-sm"><Rich text={o} /></span>
           </button>
         ))}
       </div>
-      {c.hint && <p className="text-xs text-muted-foreground">Hint: <Rich text={c.hint} /></p>}
+      {c.hint && <p className="text-xs text-muted-foreground"><span className="text-copper">Hint.</span> <Rich text={c.hint} /></p>}
     </>
   );
 }
@@ -89,7 +87,7 @@ function Fill({ c, onSubmit }: { c: Extract<Challenge, { kind: 'fill' }>; onSubm
                 placeholder={c.blanks[i]?.hint ? '?' : '___'}
                 title={c.blanks[i]?.hint}
                 style={{ width: `${Math.max(4, (vals[i] ?? '').length + 2)}ch` }}
-                className="mx-0.5 rounded-sm border-b-2 border-gold bg-gold/10 px-1 font-mono text-gold outline-none focus:bg-gold/20"
+                className="mx-0.5 rounded-sm border-b-2 border-copper bg-copper/10 px-1 font-mono text-[#f3d3a8] outline-none focus:border-star focus:bg-star/10"
                 data-testid={`input-blank-${i}`}
               />
             )}
@@ -99,7 +97,7 @@ function Fill({ c, onSubmit }: { c: Extract<Challenge, { kind: 'fill' }>; onSubm
       <div className="flex flex-wrap gap-x-4 text-xs text-muted-foreground">
         {c.blanks.map((b, i) => b.hint && <span key={i}>Blank {i + 1}: <Rich text={b.hint} /></span>)}
       </div>
-      <CastButton disabled={!ready} onClick={submit} />
+      <CastButton disabled={!ready} onClick={submit} label="Ignite Patchfire" />
     </>
   );
 }
@@ -119,7 +117,7 @@ function Parsons({ c, onSubmit }: { c: Extract<Challenge, { kind: 'parsons' }>; 
   return (
     <>
       <Prompt text={c.prompt} />
-      <ol className="code-block divide-y divide-border/60 p-1">
+      <ol className="code-block divide-y divide-white/5 p-1">
         {order.map((li, pos) => (
           <li
             key={li}
@@ -127,19 +125,19 @@ function Parsons({ c, onSubmit }: { c: Extract<Challenge, { kind: 'parsons' }>; 
             onDragStart={() => setDrag(pos)}
             onDragOver={(e) => e.preventDefault()}
             onDrop={() => { if (drag !== null) move(drag, pos); setDrag(null); }}
-            className={`flex items-center gap-2 px-2 py-1.5 transition ${drag === pos ? 'opacity-40' : ''} hover:bg-xeno/5`}
+            className={`flex items-center gap-2 px-2 py-1.5 transition ${drag === pos ? 'opacity-40' : ''} hover:bg-star/5`}
             data-testid={`row-parsons-${pos}`}
           >
             <GripVertical className="h-4 w-4 shrink-0 cursor-grab text-muted-foreground" />
             <span className="w-5 font-mono text-[11px] text-muted-foreground">{pos + 1}</span>
             <code className="flex-1 overflow-x-auto whitespace-pre font-mono text-sm">{c.lines[li]}</code>
-            <button type="button" onClick={() => move(pos, pos - 1)} className="rounded p-1 text-muted-foreground hover:bg-gold/15 hover:text-gold" data-testid={`button-up-${pos}`} aria-label="Move up"><ArrowUp className="h-4 w-4" /></button>
-            <button type="button" onClick={() => move(pos, pos + 1)} className="rounded p-1 text-muted-foreground hover:bg-gold/15 hover:text-gold" data-testid={`button-down-${pos}`} aria-label="Move down"><ArrowDown className="h-4 w-4" /></button>
+            <button type="button" onClick={() => move(pos, pos - 1)} className="grid h-9 w-9 place-items-center rounded-[2px] text-muted-foreground hover:bg-copper/15 hover:text-[#f3d3a8]" data-testid={`button-up-${pos}`} aria-label="Move up"><ArrowUp className="h-4 w-4" /></button>
+            <button type="button" onClick={() => move(pos, pos + 1)} className="grid h-9 w-9 place-items-center rounded-[2px] text-muted-foreground hover:bg-copper/15 hover:text-[#f3d3a8]" data-testid={`button-down-${pos}`} aria-label="Move down"><ArrowDown className="h-4 w-4" /></button>
           </li>
         ))}
       </ol>
       <p className="text-xs text-muted-foreground">Drag lines or use the arrows. Indentation matters.</p>
-      <CastButton onClick={() => onSubmit({ kind: 'parsons', order })} label="Unleash Combo" />
+      <CastButton onClick={() => onSubmit({ kind: 'parsons', order })} label="Bind the Starchain" />
     </>
   );
 }
@@ -161,20 +159,20 @@ function Trace({ c, onSubmit }: { c: Extract<Challenge, { kind: 'trace' }>; onSu
       </pre>
       <div className="grid gap-2 sm:grid-cols-2">
         {c.checkpoints.map((cp, i) => (
-          <label key={i} className="flex items-center gap-2 rounded border border-border bg-black/30 px-3 py-2">
+          <label key={i} className="flex items-center gap-2 rounded-[2px] border border-border bg-black/30 px-3 py-2">
             <span className="text-sm"><Rich text={cp.label} /></span>
             <input
               value={vals[i]}
               autoFocus={i === 0}
               onChange={(e) => setVals((v) => v.map((x, k) => (k === i ? e.target.value : x)))}
               onKeyDown={(e) => e.key === 'Enter' && submit()}
-              className="ml-auto min-w-0 flex-1 rounded-sm border-b-2 border-xeno bg-xeno/10 px-2 py-1 font-mono text-sm text-xeno outline-none"
+              className="ml-auto min-w-0 flex-1 rounded-sm border-b-2 border-star/70 bg-star/10 px-2 py-1 font-mono text-sm text-star outline-none focus:border-star"
               data-testid={`input-trace-${i}`}
             />
           </label>
         ))}
       </div>
-      <CastButton disabled={!ready} onClick={submit} label="Reveal Trace" />
+      <CastButton disabled={!ready} onClick={submit} label="Speak the Reading" />
     </>
   );
 }

@@ -9,7 +9,15 @@ import {
 } from 'react';
 import { ETHER_COST, POTION_COST } from './data';
 import * as E from './engine';
-import type { BattleState, ChallengeAnswer, Hero, HeroClass, Skill } from './types';
+import type {
+  Appearance,
+  BattleState,
+  ChallengeAnswer,
+  Hero,
+  HeroClass,
+  LoadoutId,
+  Skill,
+} from './types';
 
 const SAVE_KEY = 'xenocode-save-v1';
 const INN_COST = 10;
@@ -17,7 +25,10 @@ const INN_COST = 10;
 function loadHero(): Hero | null {
   try {
     const raw = localStorage.getItem(SAVE_KEY);
-    return raw ? (JSON.parse(raw) as Hero) : null;
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<Hero> & { classId: HeroClass['id'] };
+    if (!parsed || typeof parsed !== 'object' || !parsed.classId) return null;
+    return E.normalizeHero(parsed);
   } catch {
     return null;
   }
@@ -31,18 +42,32 @@ export interface GameApi {
   maxMp: number;
   xpToNext: number;
   innCost: number;
+  /** Derived combat stats including equipment (null when no hero). */
+  stats: ReturnType<typeof E.heroStats> | null;
 
-  createHero: (name: string, classId: HeroClass['id']) => void;
+  createHero: (
+    name: string,
+    classId: HeroClass['id'],
+    loadoutId: LoadoutId,
+    appearance: Appearance,
+  ) => void;
+  updateAppearance: (appearance: Appearance) => void;
   resetSave: () => void;
+  equip: (itemId: string) => void;
+  /** Returns false when unaffordable or already owned. */
+  buyItem: (itemId: string) => boolean;
 
   startBattle: (monsterId: string) => void;
   chooseSkill: (skillId: Skill['id']) => void;
   submitAnswer: (answer: ChallengeAnswer) => void;
   /** Advance from the result screen to the next turn (or to victory/defeat). */
   continueBattle: () => void;
+  guard: () => void;
   usePotion: () => void;
   useEther: () => void;
   flee: () => void;
+  /** After a defeat: patch up to full health and fight the same monster again. */
+  retryBattle: () => void;
   /** Leave a finished battle (victory/defeat/fled) and return to the map. */
   leaveBattle: () => void;
 
@@ -63,10 +88,32 @@ export function GameProvider({ children }: { children: ReactNode }) {
     else localStorage.removeItem(SAVE_KEY);
   }, [hero]);
 
-  const createHero = useCallback((name: string, classId: HeroClass['id']) => {
-    setHero(E.createHero(name, classId));
-    setBattle(null);
+  const createHero = useCallback(
+    (name: string, classId: HeroClass['id'], loadoutId: LoadoutId, appearance: Appearance) => {
+      setHero(E.createHero(name, classId, loadoutId, appearance));
+      setBattle(null);
+    },
+    [],
+  );
+
+  const updateAppearance = useCallback((appearance: Appearance) => {
+    setHero((h) => (h ? { ...h, appearance: { ...appearance } } : h));
   }, []);
+
+  const equip = useCallback((itemId: string) => {
+    setHero((h) => (h ? E.equipItem(h, itemId) : h));
+  }, []);
+
+  const buyItem = useCallback(
+    (itemId: string) => {
+      if (!hero) return false;
+      const next = E.buyItem(hero, itemId);
+      if (!next) return false;
+      setHero(next);
+      return true;
+    },
+    [hero],
+  );
 
   const resetSave = useCallback(() => {
     setHero(null);
@@ -129,8 +176,20 @@ export function GameProvider({ children }: { children: ReactNode }) {
 
   const flee = useCallback(() => {
     if (!hero || !battle) return;
-    settle(hero, E.fleeBattle(battle));
+    settle(hero, E.fleeBattle(hero, battle));
   }, [hero, battle, settle]);
+
+  const guard = useCallback(() => {
+    if (!hero || !battle) return;
+    settle(hero, E.guard(hero, battle));
+  }, [hero, battle, settle]);
+
+  const retryBattle = useCallback(() => {
+    if (!hero || !battle || battle.phase !== 'defeat') return;
+    const healed = { ...hero, hp: E.maxHp(hero), mp: E.maxMp(hero) };
+    setHero(healed);
+    setBattle(E.startBattle(healed, battle.monsterId));
+  }, [hero, battle]);
 
   const leaveBattle = useCallback(() => setBattle(null), []);
 
@@ -164,8 +223,14 @@ export function GameProvider({ children }: { children: ReactNode }) {
       maxMp: hero ? E.maxMp(hero) : 0,
       xpToNext: hero ? E.xpToNext(hero.level) : 0,
       innCost: INN_COST,
+      stats: hero ? E.heroStats(hero) : null,
       createHero,
+      updateAppearance,
       resetSave,
+      equip,
+      buyItem,
+      guard,
+      retryBattle,
       startBattle,
       chooseSkill,
       submitAnswer,
@@ -182,7 +247,12 @@ export function GameProvider({ children }: { children: ReactNode }) {
       hero,
       battle,
       createHero,
+      updateAppearance,
       resetSave,
+      equip,
+      buyItem,
+      guard,
+      retryBattle,
       startBattle,
       chooseSkill,
       submitAnswer,

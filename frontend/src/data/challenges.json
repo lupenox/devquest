@@ -1,0 +1,2058 @@
+[
+ {
+  "id": "py-101-read-check",
+  "tech": "python",
+  "module": "Pythonic Iteration, Comprehensions & Generators",
+  "difficulty": "beginner",
+  "xp": 20,
+  "kind": "choice",
+  "question": "You need to compute the sum of squared errors over a 50-million-row training log stream. Which expression uses O(1) memory?",
+  "options": [
+   "sum([e * e for e in stream])",
+   "sum(e * e for e in stream)",
+   "len([e * e for e in stream])",
+   "list(map(lambda e: e * e, stream))"
+  ],
+  "answer": 1,
+  "explanation": "`sum(e * e for e in stream)` passes a generator expression directly to `sum()`, consuming values lazily in O(1) extra memory.",
+  "hint": "Brackets `[...]` build a full list in RAM before summing."
+ },
+ {
+  "id": "py-101-code-trace",
+  "tech": "python",
+  "module": "Pythonic Iteration, Comprehensions & Generators",
+  "difficulty": "beginner",
+  "xp": 25,
+  "kind": "trace",
+  "prompt": "Trace the generator and running total at each checkpoint below.",
+  "code": [
+   "def running_even(nums):",
+   "    acc = 0",
+   "    for n in nums:",
+   "        if n % 2 == 0:",
+   "            acc += n",
+   "            yield acc",
+   "g = running_even([3, 2, 5, 4, 6])",
+   "a = next(g)",
+   "b = next(g)",
+   "rest = list(g)"
+  ],
+  "checkpoints": [
+   {
+    "label": "Value of `a`",
+    "accepted": [
+     "2"
+    ],
+    "expected": "2"
+   },
+   {
+    "label": "Value of `b`",
+    "accepted": [
+     "6"
+    ],
+    "expected": "6"
+   },
+   {
+    "label": "Value of `rest`",
+    "accepted": [
+     "[12]",
+     "[ 12 ]"
+    ],
+    "expected": ""
+   }
+  ],
+  "explanation": "Generators pause at each `yield` and preserve local variables like `acc` until the next call."
+ },
+ {
+  "id": "py-101-parsons",
+  "tech": "python",
+  "module": "Pythonic Iteration, Comprehensions & Generators",
+  "difficulty": "beginner",
+  "xp": 25,
+  "kind": "parsons",
+  "prompt": "Order these lines to build `dedupe(items)` preserving first-seen order in O(n) time.",
+  "lines": [
+   "            out.append(x)",
+   "    seen = set()",
+   "    return out",
+   "def dedupe(items):",
+   "        if x not in seen:",
+   "    for x in items:",
+   "            seen.add(x)",
+   "    out = []"
+  ],
+  "validOrders": [
+   [
+    3,
+    1,
+    7,
+    5,
+    4,
+    6,
+    0,
+    2
+   ],
+   [
+    3,
+    7,
+    1,
+    5,
+    4,
+    6,
+    0,
+    2
+   ],
+   [
+    3,
+    1,
+    7,
+    5,
+    4,
+    0,
+    6,
+    2
+   ],
+   [
+    3,
+    7,
+    1,
+    5,
+    4,
+    0,
+    6,
+    2
+   ]
+  ],
+  "explanation": "Initialize `seen` and `out`, loop through `items`, add unseen elements to both, and return `out`."
+ },
+ {
+  "id": "ts-101-read-check",
+  "tech": "typescript",
+  "module": "Discriminated Unions & Exhaustive Type Narrowing",
+  "difficulty": "beginner",
+  "xp": 20,
+  "kind": "choice",
+  "question": "Why do TypeScript engineers assign the `default` branch of a `switch (event.kind)` to a `const _: never = event;` variable?",
+  "options": [
+   "To make JavaScript run faster at runtime",
+   "To trigger a compile-time error if a new union variant is added and forgotten",
+   "To cast `event` to `any`",
+   "To suppress null checks"
+  ],
+  "answer": 1,
+  "explanation": "If every union member is handled, the remaining type in `default` is `never`. Adding a new variant breaks the `never` assignment immediately at compile time.",
+  "hint": "Think about what happens when a teammate adds a 4th case to the union later."
+ },
+ {
+  "id": "ts-101-fill-blank",
+  "tech": "typescript",
+  "module": "Discriminated Unions & Exhaustive Type Narrowing",
+  "difficulty": "beginner",
+  "xp": 25,
+  "kind": "fill",
+  "prompt": "Complete the custom TypeScript type predicate signature.",
+  "template": "function isString(val: unknown): val ___ ___ {\n  return typeof val === 'string';\n}",
+  "blanks": [
+   {
+    "accepted": [
+     "is"
+    ],
+    "hint": "Type predicate keyword"
+   },
+   {
+    "accepted": [
+     "string"
+    ],
+    "hint": "Primitive type name"
+   }
+  ],
+  "explanation": "`val is string` tells the compiler that returning `true` narrows `val` to `string`."
+ },
+ {
+  "id": "js-101-trace",
+  "tech": "javascript",
+  "module": "Closures, Microtasks & Async/Await",
+  "difficulty": "beginner",
+  "xp": 25,
+  "kind": "trace",
+  "prompt": "Predict the exact order of logged tokens (`A`, `B`, `C`, `D`).",
+  "code": [
+   "console.log('A');",
+   "setTimeout(() => console.log('B'), 0);",
+   "Promise.resolve().then(() => console.log('C'));",
+   "console.log('D');"
+  ],
+  "checkpoints": [
+   {
+    "label": "1st printed",
+    "accepted": [
+     "A"
+    ],
+    "expected": "A"
+   },
+   {
+    "label": "2nd printed",
+    "accepted": [
+     "D"
+    ],
+    "expected": "D"
+   },
+   {
+    "label": "3rd printed",
+    "accepted": [
+     "C"
+    ],
+    "expected": "C"
+   },
+   {
+    "label": "4th printed",
+    "accepted": [
+     "B"
+    ],
+    "expected": "B"
+   }
+  ],
+  "explanation": "Synchronous -> Microtasks (Promises) -> Macrotasks (setTimeout)."
+ },
+ {
+  "id": "cpp-101-read-check",
+  "tech": "cpp",
+  "module": "Modern C++20: References, Vectors & Const-Correctness",
+  "difficulty": "beginner",
+  "xp": 20,
+  "kind": "choice",
+  "question": "Which parameter signature reads a large `std::vector<double>` without copying it and prevents accidental modification?",
+  "options": [
+   "std::vector<double> data",
+   "const std::vector<double>& data",
+   "std::vector<double>& data",
+   "std::vector<double>* const data"
+  ],
+  "answer": 1,
+  "explanation": "`const std::vector<double>&` binds directly to the caller's vector with zero copy overhead and enforces read-only safety.",
+  "hint": "Combine `const` with a reference `&`."
+ },
+ {
+  "id": "nvim-101-read-check",
+  "tech": "neovim",
+  "module": "Neovim Grammar: Verbs, Text Objects & Counts",
+  "difficulty": "beginner",
+  "xp": 20,
+  "kind": "choice",
+  "question": "Your cursor is on the letter `o` in `model = \"old_model_v1\"`. Which 3-key command clears the string inside quotes and enters Insert mode?",
+  "options": [
+   "dw",
+   "ci\"",
+   "diw",
+   "x12"
+  ],
+  "answer": 1,
+  "explanation": "`ci\"` (change inside quotes) even jumps forward on the same line to the quotes automatically!",
+  "hint": "`c` = change, `i` = inner, `\"` = double quotes."
+ },
+ {
+  "id": "nvim-101-fill-blank",
+  "tech": "neovim",
+  "module": "Neovim Grammar: Verbs, Text Objects & Counts",
+  "difficulty": "beginner",
+  "xp": 20,
+  "kind": "fill",
+  "prompt": "Fill in the Ex command to replace every occurrence of `foo` with `bar` across the entire file.",
+  "template": ":___s/foo/bar/___",
+  "blanks": [
+   {
+    "accepted": [
+     "%"
+    ],
+    "hint": "Range meaning entire buffer"
+   },
+   {
+    "accepted": [
+     "g"
+    ],
+    "hint": "Flag meaning all matches per line"
+   }
+  ],
+  "explanation": "`:%s/foo/bar/g` replaces every match on every line in the file."
+ },
+ {
+  "id": "fastapi-101-read-check",
+  "tech": "fastapi",
+  "module": "FastAPI Routes, Pydantic v2 & TestClient",
+  "difficulty": "beginner",
+  "xp": 20,
+  "kind": "choice",
+  "question": "What HTTP status code does FastAPI automatically return when a client sends a JSON body that violates a Pydantic `BaseModel` constraint?",
+  "options": [
+   "200 OK",
+   "400 Bad Request",
+   "422 Unprocessable Content",
+   "500 Internal Server Error"
+  ],
+  "answer": 2,
+  "explanation": "FastAPI returns `422` with structured error locations detailing exactly which field failed validation.",
+  "hint": "It is the RFC standard status code for semantic validation errors."
+ },
+ {
+  "id": "fastapi-101-parsons",
+  "tech": "fastapi",
+  "module": "FastAPI Routes, Pydantic v2 & TestClient",
+  "difficulty": "beginner",
+  "xp": 25,
+  "kind": "parsons",
+  "prompt": "Order the lines to create a FastAPI app with a typed POST `/ping` route.",
+  "lines": [
+   "    return {'pong': payload.msg}",
+   "class Ping(BaseModel):",
+   "app = FastAPI()",
+   "@app.post('/ping')",
+   "    msg: str",
+   "def ping(payload: Ping):"
+  ],
+  "validOrders": [
+   [
+    2,
+    1,
+    4,
+    3,
+    5,
+    0
+   ],
+   [
+    1,
+    4,
+    2,
+    3,
+    5,
+    0
+   ]
+  ],
+  "explanation": "Define `app` and `Ping`, then decorate `ping(payload: Ping)` with `@app.post('/ping')`."
+ },
+ {
+  "id": "bash-101-read-check",
+  "tech": "bash",
+  "module": "Defensive Bash Scripting & Text Pipelines",
+  "difficulty": "beginner",
+  "xp": 20,
+  "kind": "choice",
+  "question": "Without `set -o pipefail`, what exit code does `false | true` return in Bash?",
+  "options": [
+   "1 (failure)",
+   "0 (success)",
+   "127 (not found)",
+   "2 (syntax error)"
+  ],
+  "answer": 1,
+  "explanation": "By default Bash only returns the exit status of the LAST command in a pipeline (`true` -> 0), silently swallowing failures earlier in the pipe!",
+  "hint": "Look at the rightmost command in `false | true`."
+ },
+ {
+  "id": "bash-101-fill-blank",
+  "tech": "bash",
+  "module": "Defensive Bash Scripting & Text Pipelines",
+  "difficulty": "beginner",
+  "xp": 20,
+  "kind": "fill",
+  "prompt": "Complete the Bash strict-mode header.",
+  "template": "set -___ -o ___",
+  "blanks": [
+   {
+    "accepted": [
+     "eu",
+     "ue"
+    ],
+    "hint": "exit on error + error on unset var"
+   },
+   {
+    "accepted": [
+     "pipefail"
+    ],
+    "hint": "propagate pipeline failures"
+   }
+  ],
+  "explanation": "`set -eu -o pipefail` (or `set -euo pipefail`) catches silent errors immediately."
+ },
+ {
+  "id": "git-101-read-check",
+  "tech": "git",
+  "module": "Git Internals: Branches, Commits & Clean Merges",
+  "difficulty": "beginner",
+  "xp": 20,
+  "kind": "choice",
+  "question": "Under the hood in `.git/refs/heads/`, what is a Git branch actually stored as?",
+  "options": [
+   "A full zip copy of the repository",
+   "A lightweight pointer to a specific commit hash",
+   "A list of diff patches from commit 1",
+   "A SQLite table of files"
+  ],
+  "answer": 1,
+  "explanation": "Branches are lightweight pointers to commit objects; commits point to parent commits forming a DAG.",
+  "hint": "Why can Git create a branch in 1 millisecond even on huge repos?"
+ },
+ {
+  "id": "html-101-read-check",
+  "tech": "html",
+  "module": "Semantic HTML5 & Accessible Forms",
+  "difficulty": "beginner",
+  "xp": 20,
+  "kind": "choice",
+  "question": "Which attribute on `<label>` explicitly connects it to `<input id=\"username\">`?",
+  "options": [
+   "name=\"username\"",
+   "for=\"username\"",
+   "target=\"username\"",
+   "aria-id=\"username\""
+  ],
+  "answer": 1,
+  "explanation": "`for` matches the input's `id`, making clicking the label focus the input and enabling `page.getByLabel(...)` in Playwright.",
+  "hint": "In React JSX this becomes `htmlFor`, in plain HTML it is shorter."
+ },
+ {
+  "id": "css-101-fill-blank",
+  "tech": "css",
+  "module": "Modern CSS: Flexbox & Grid Layout",
+  "difficulty": "beginner",
+  "xp": 20,
+  "kind": "fill",
+  "prompt": "Fill in the two Flexbox properties that center a child horizontally and vertically.",
+  "template": ".center {\n  display: flex;\n  ___: center;\n  ___: center;\n}",
+  "blanks": [
+   {
+    "accepted": [
+     "justify-content",
+     "align-items"
+    ],
+    "hint": "Main-axis alignment"
+   },
+   {
+    "accepted": [
+     "align-items",
+     "justify-content"
+    ],
+    "hint": "Cross-axis alignment"
+   }
+  ],
+  "explanation": "`justify-content: center` aligns along the main axis and `align-items: center` aligns along the cross axis."
+ },
+ {
+  "id": "react-101-trace",
+  "tech": "react",
+  "module": "React Rendering, Immutable State & Functional Updates",
+  "difficulty": "beginner",
+  "xp": 25,
+  "kind": "trace",
+  "prompt": "Starting from `count = 5`, trace the value after each click handler finishes re-rendering.",
+  "code": [
+   "// Initial state: count = 5",
+   "function handleBuggyClick() {",
+   "  setCount(count + 1);",
+   "  setCount(count + 1);",
+   "}",
+   "function handleFunctionalClick() {",
+   "  setCount(c => c + 1);",
+   "  setCount(c => c + 2);",
+   "}"
+  ],
+  "checkpoints": [
+   {
+    "label": "Next `count` after handleBuggyClick() from 5",
+    "accepted": [
+     "6"
+    ],
+    "expected": "6"
+   },
+   {
+    "label": "Next `count` after handleFunctionalClick() from 5",
+    "accepted": [
+     "8"
+    ],
+    "expected": "8"
+   }
+  ],
+  "explanation": "React snapshots state per render; functional updaters (`c => ...`) always chain off the latest queued value."
+ },
+ {
+  "id": "pw-101-read-check",
+  "tech": "playwright",
+  "module": "Playwright Locators, Auto-Waiting & Live E2E Automation",
+  "difficulty": "beginner",
+  "xp": 20,
+  "kind": "choice",
+  "question": "Which Playwright locator is recommended as the #1 priority for clicking a visible 'Deploy' button?",
+  "options": [
+   "page.locator('body > div > div:nth-child(2) > button')",
+   "page.getByRole('button', { name: 'Deploy' })",
+   "page.locator('.btn-blue-400')",
+   "page.waitForTimeout(3000) + page.click('button')"
+  ],
+  "answer": 1,
+  "explanation": "`getByRole('button', { name: 'Deploy' })` tests both accessibility semantics and user-visible text without hardcoded sleeps.",
+  "hint": "Playwright prioritizes ARIA role + accessible name."
+ },
+ {
+  "id": "sql-101-read-check",
+  "tech": "sql",
+  "module": "SQL JOINs, GROUP BY & HAVING",
+  "difficulty": "beginner",
+  "xp": 20,
+  "kind": "choice",
+  "question": "Which clause filters out groups AFTER `COUNT(*)` or `AVG(score)` has been computed?",
+  "options": [
+   "WHERE",
+   "HAVING",
+   "ORDER BY",
+   "DISTINCT"
+  ],
+  "answer": 1,
+  "explanation": "`HAVING` runs after `GROUP BY` so it can evaluate aggregate functions.",
+  "hint": "`WHERE` cannot use aggregate functions like `COUNT(*) > 2`."
+ },
+ {
+  "id": "json-101-read-check",
+  "tech": "json",
+  "module": "JSON Structure, Data Types & JSON Schema",
+  "difficulty": "beginner",
+  "xp": 20,
+  "kind": "choice",
+  "question": "Which snippet is 100% valid RFC 8259 JSON?",
+  "options": [
+   "{'ok': true}",
+   "{\"ok\": true,}",
+   "{\"ok\": true, \"count\": 3}",
+   "{ok: true, count: 3}"
+  ],
+  "answer": 2,
+  "explanation": "RFC 8259 requires double-quoted keys and forbids trailing commas.",
+  "hint": "Check quotes and trailing commas."
+ },
+ {
+  "id": "xml-101-read-check",
+  "tech": "xml",
+  "module": "Well-Formed XML, Attributes & XPath",
+  "difficulty": "beginner",
+  "xp": 20,
+  "kind": "choice",
+  "question": "In XPath, what does `//task[@priority='high']` select?",
+  "options": [
+   "Only the root `<task>` element",
+   "Every `<task>` element anywhere in the document whose `priority` attribute equals `'high'`",
+   "Every attribute named `task`",
+   "Only text nodes containing `high`"
+  ],
+  "answer": 1,
+  "explanation": "`//` searches recursively at any depth, and `[@attr='val']` filters by attribute value.",
+  "hint": "`@` always refers to an XML attribute."
+ },
+ {
+  "id": "regex-101-fill-blank",
+  "tech": "regex",
+  "module": "Regex: Anchors, Quantifiers & Named Capture Groups",
+  "difficulty": "beginner",
+  "xp": 20,
+  "kind": "fill",
+  "prompt": "Match a 4-digit year followed by a hyphen and 2-digit month (`2026-11`).",
+  "template": "^\\d{___}-\\d{___}$",
+  "blanks": [
+   {
+    "accepted": [
+     "4"
+    ],
+    "hint": "4 digits for year"
+   },
+   {
+    "accepted": [
+     "2"
+    ],
+    "hint": "2 digits for month"
+   }
+  ],
+  "explanation": "`{n}` matches an exact repetition count."
+ },
+ {
+  "id": "dbg-101-read-check",
+  "tech": "debugging",
+  "module": "Python Debugger (pdb & breakpoint()): Stepping, Frames & Bug Hunting",
+  "difficulty": "beginner",
+  "xp": 20,
+  "kind": "choice",
+  "question": "You are paused in `pdb` on `score = compute_f1(preds, labels)`. You want to enter `compute_f1` and trace its internal lines. Which command do you type?",
+  "options": [
+   "n (next)",
+   "s (step)",
+   "c (continue)",
+   "w (where)"
+  ],
+  "answer": 1,
+  "explanation": "`s` (step) steps INTO `compute_f1`. `n` (next) executes `compute_f1` in one shot and lands on the next line of the caller.",
+  "hint": "Think 'step into' vs 'next line'."
+ },
+ {
+  "id": "dbg-101-fill-blank",
+  "tech": "debugging",
+  "module": "Python Debugger (pdb & breakpoint()): Stepping, Frames & Bug Hunting",
+  "difficulty": "beginner",
+  "xp": 25,
+  "kind": "fill",
+  "prompt": "Fill in the built-in Python breakpoint function and the `pdb` command that prints the call stack.",
+  "template": "# Pause execution in Python 3.7+:\n___()\n\n# Inside (Pdb), print the stack trace:\n(Pdb) ___",
+  "blanks": [
+   {
+    "accepted": [
+     "breakpoint"
+    ],
+    "hint": "Built-in function introduced in PEP 553"
+   },
+   {
+    "accepted": [
+     "w",
+     "where",
+     "bt"
+    ],
+    "hint": "1-letter command for 'where' / backtrace"
+   }
+  ],
+  "explanation": "`breakpoint()` triggers `pdb` (respecting `PYTHONBREAKPOINT`), and `w` (`where` / `bt`) shows the full stack trace."
+ },
+ {
+  "id": "dbg-101-code-trace",
+  "tech": "debugging",
+  "module": "Python Debugger (pdb & breakpoint()): Stepping, Frames & Bug Hunting",
+  "difficulty": "beginner",
+  "xp": 25,
+  "kind": "trace",
+  "prompt": "Use your debugger mental model to trace `bucket` across two calls to this buggy function.",
+  "code": [
+   "def record(tag, bucket=[]):",
+   "    bucket.append(tag)",
+   "    return bucket",
+   "first = record('a')",
+   "second = record('b')",
+   "size_first = len(first)"
+  ],
+  "checkpoints": [
+   {
+    "label": "Value of `second`",
+    "accepted": [
+     "['a', 'b']",
+     "[\"a\", \"b\"]"
+    ],
+    "expected": ""
+   },
+   {
+    "label": "Value of `size_first`",
+    "accepted": [
+     "2"
+    ],
+    "expected": "2"
+   }
+  ],
+  "explanation": "Always default mutable params to `None` (`bucket: list | None = None`) and initialize `if bucket is None: bucket = []` inside the function."
+ },
+ {
+  "id": "dbg-102-read-check",
+  "tech": "debugging",
+  "module": "Multi-Stack Debugging: Bash `set -x`, `gdb`, Node & Playwright Traces",
+  "difficulty": "intermediate",
+  "xp": 20,
+  "kind": "choice",
+  "question": "Which `g++` flag embeds source file names, line numbers, and variable names so `gdb` can show readable stack traces?",
+  "options": [
+   "-O3",
+   "-g",
+   "-Wall",
+   "-s"
+  ],
+  "answer": 1,
+  "explanation": "`-g` emits DWARF debug info; pairing `-g -O0` prevents the compiler from optimizing away local variables while stepping.",
+  "hint": "Short single-letter flag standing for debug info."
+ },
+ {
+  "id": "fastapi-201-read-check",
+  "tech": "fastapi",
+  "module": "FastAPI Dependency Injection (Depends) & Custom Error Handlers",
+  "difficulty": "intermediate",
+  "xp": 25,
+  "kind": "choice",
+  "question": "What is the cleanest FastAPI mechanism for replacing a real auth or database dependency with a stub inside `TestClient` tests?",
+  "options": [
+   "Monkeypatching every endpoint function body at runtime",
+   "Setting `app.dependency_overrides[real_dep] = fake_dep`",
+   "Passing `debug=True` into `FastAPI()`",
+   "Disabling Pydantic validation globally"
+  ],
+  "answer": 1,
+  "explanation": "`app.dependency_overrides` swaps dependencies cleanly at the DI layer while leaving route code untouched\u2014just remember to `.clear()` it after the test.",
+  "hint": "FastAPI exposes a dictionary right on the `app` instance for overriding `Depends(...)` callables."
+ },
+ {
+  "id": "fastapi-201-fill-blank",
+  "tech": "fastapi",
+  "module": "FastAPI Dependency Injection (Depends) & Custom Error Handlers",
+  "difficulty": "intermediate",
+  "xp": 25,
+  "kind": "fill",
+  "prompt": "Complete the FastAPI dependency injection wrapper and custom exception handler decorator.",
+  "template": "@app.get('/secret')\ndef secret_route(user: str = ___(get_current_user)):\n    return {'user': user}\n\n@app.___(QuotaExceededError)\nasync def handle_quota(request: Request, exc: QuotaExceededError):\n    return JSONResponse(status_code=429, content={'error': 'quota_exceeded'})",
+  "blanks": [
+   {
+    "accepted": [
+     "Depends"
+    ],
+    "hint": "FastAPI dependency wrapper class/function"
+   },
+   {
+    "accepted": [
+     "exception_handler"
+    ],
+    "hint": "App decorator for custom error classes"
+   }
+  ],
+  "explanation": "`Depends(fn)` declares an injected dependency, and `@app.exception_handler(ExcType)` maps domain errors to structured HTTP responses."
+ },
+ {
+  "id": "py-201-read-check",
+  "tech": "python",
+  "module": "Decorators, Context Managers & asyncio.gather",
+  "difficulty": "intermediate",
+  "xp": 25,
+  "kind": "choice",
+  "question": "Why should a Python decorator apply `@functools.wraps(fn)` to its inner `wrapper` function?",
+  "options": [
+   "To automatically convert synchronous functions into async coroutines",
+   "To preserve the original function's `__name__`, `__doc__`, and `__wrapped__` metadata",
+   "To memoize return values in an LRU cache",
+   "To allow the decorator to accept `*args, **kwargs`"
+  ],
+  "answer": 1,
+  "explanation": "Without `@functools.wraps(fn)`, every decorated function reports `__name__ == 'wrapper'` and loses its docstring, breaking docs, FastAPI routing, and debuggers.",
+  "hint": "Inspect what `my_func.__name__` prints after decorating it."
+ },
+ {
+  "id": "py-201-parsons",
+  "tech": "python",
+  "module": "Decorators, Context Managers & asyncio.gather",
+  "difficulty": "intermediate",
+  "xp": 25,
+  "kind": "parsons",
+  "prompt": "Order these lines to build a `@contextmanager` that always releases its resource, even when an exception occurs.",
+  "lines": [
+   "        yield resource",
+   "    finally:",
+   "def managed(name):",
+   "    resource = acquire(name)",
+   "@contextmanager",
+   "    try:",
+   "        release(resource)"
+  ],
+  "validOrders": [
+   [
+    4,
+    2,
+    3,
+    5,
+    0,
+    1,
+    6
+   ]
+  ],
+  "explanation": "Acquire the resource, `yield` inside `try:`, and always call `release(resource)` inside `finally:`."
+ },
+ {
+  "id": "sql-201-read-check",
+  "tech": "sql",
+  "module": "SQL Window Functions: ROW_NUMBER, RANK & OVER (PARTITION BY)",
+  "difficulty": "intermediate",
+  "xp": 25,
+  "kind": "choice",
+  "question": "Inside a single partition with scores `[98, 98, 90]`, what ranks does `RANK() OVER (ORDER BY score DESC)` assign?",
+  "options": [
+   "1, 2, 3",
+   "1, 1, 2",
+   "1, 1, 3",
+   "2, 2, 3"
+  ],
+  "answer": 2,
+  "explanation": "`RANK()` assigns tied rows the same rank (`1, 1`) and skips the next integer (`3`). `DENSE_RANK()` produces `1, 1, 2` and `ROW_NUMBER()` produces `1, 2, 3`.",
+  "hint": "Standard competition ranking leaves a gap after a tie."
+ },
+ {
+  "id": "sql-201-fill-blank",
+  "tech": "sql",
+  "module": "SQL Window Functions: ROW_NUMBER, RANK & OVER (PARTITION BY)",
+  "difficulty": "intermediate",
+  "xp": 25,
+  "kind": "fill",
+  "prompt": "Fill in the window function and partitioning keyword to number each model's runs from highest to lowest score.",
+  "template": "SELECT model, score,\n  ___() OVER (___ BY model ORDER BY score DESC) AS rn\nFROM eval_runs;",
+  "blanks": [
+   {
+    "accepted": [
+     "ROW_NUMBER"
+    ],
+    "hint": "Assigns sequential 1, 2, 3... with no ties"
+   },
+   {
+    "accepted": [
+     "PARTITION"
+    ],
+    "hint": "Splits the window into independent groups"
+   }
+  ],
+  "explanation": "`ROW_NUMBER() OVER (PARTITION BY model ORDER BY score DESC)` restarts numbering at 1 for every distinct `model`."
+ },
+ {
+  "id": "react-201-code-trace",
+  "tech": "react",
+  "module": "React Custom Hooks & Effect Cleanup",
+  "difficulty": "intermediate",
+  "xp": 25,
+  "kind": "trace",
+  "prompt": "A component mounts with `roomId = 'general'`, then re-renders with `roomId = 'ml'`, and finally unmounts. Trace the entries appended to `log`.",
+  "code": [
+   "// Mounts with roomId='general', updates to 'ml', then unmounts",
+   "useEffect(() => {",
+   "  log.push(`sub:${roomId}`);",
+   "  return () => {",
+   "    log.push(`unsub:${roomId}`);",
+   "  };",
+   "}, [roomId]);"
+  ],
+  "checkpoints": [
+   {
+    "label": "2nd entry in `log` (before subscribing to `'ml'`)",
+    "accepted": [
+     "unsub:general",
+     "'unsub:general'",
+     "\"unsub:general\""
+    ],
+    "expected": "unsub:general"
+   },
+   {
+    "label": "3rd entry in `log`",
+    "accepted": [
+     "sub:ml",
+     "'sub:ml'",
+     "\"sub:ml\""
+    ],
+    "expected": "sub:ml"
+   },
+   {
+    "label": "4th entry in `log` (on unmount)",
+    "accepted": [
+     "unsub:ml",
+     "'unsub:ml'",
+     "\"unsub:ml\""
+    ],
+    "expected": "unsub:ml"
+   }
+  ],
+  "explanation": "React always runs the previous render's cleanup function before running the new effect, and runs the final cleanup on unmount."
+ },
+ {
+  "id": "react-201-read-check",
+  "tech": "react",
+  "module": "React Custom Hooks & Effect Cleanup",
+  "difficulty": "intermediate",
+  "xp": 20,
+  "kind": "choice",
+  "question": "When a `useEffect` fetches search results for `query`, how do you prevent a slow earlier response from overwriting a newer query's results?",
+  "options": [
+   "Omit the dependency array so React fetches on every render",
+   "Cancel/ignore stale work in the returned cleanup function (via `AbortController` or a `let cancelled = false` flag)",
+   "Make the `useEffect` callback function itself `async`",
+   "Mutate the `query` prop inside `.then()`"
+  ],
+  "answer": 1,
+  "explanation": "Cleaning up via `controller.abort()` or `cancelled = true` ensures obsolete in-flight requests never commit stale state after `query` changes or unmount.",
+  "hint": "Never return a Promise directly from `useEffect`\u2014return a cleanup callback instead."
+ },
+ {
+  "id": "git-201-read-check",
+  "tech": "git",
+  "module": "Git History Surgery: Stash, Revert & Cherry-Pick",
+  "difficulty": "intermediate",
+  "xp": 25,
+  "kind": "choice",
+  "question": "A buggy commit was already pushed to the shared `main` branch. Which command safely undoes it WITHOUT rewriting commit history?",
+  "options": [
+   "git reset --hard HEAD~1 && git push --force",
+   "git revert <bad-commit-sha>",
+   "git stash drop",
+   "git checkout --orphan main"
+  ],
+  "answer": 1,
+  "explanation": "`git revert` appends a new commit that applies the exact inverse diff, preserving shared history cleanly.",
+  "hint": "Think of the non-destructive undo command designed for public branches."
+ },
+ {
+  "id": "git-201-fill-blank",
+  "tech": "git",
+  "module": "Git History Surgery: Stash, Revert & Cherry-Pick",
+  "difficulty": "intermediate",
+  "xp": 25,
+  "kind": "fill",
+  "prompt": "Fill in the two Git subcommands to shelve uncommitted edits and transplant a single commit.",
+  "template": "# Shelve uncommitted edits:\ngit ___ push -m \"wip\"\n\n# Apply a single commit onto current branch:\ngit ___ abc1234",
+  "blanks": [
+   {
+    "accepted": [
+     "stash"
+    ],
+    "hint": "Temporary shelf for dirty working-tree changes"
+   },
+   {
+    "accepted": [
+     "cherry-pick"
+    ],
+    "hint": "Hyphenated command to apply one specific commit"
+   }
+  ],
+  "explanation": "`git stash` shelves WIP changes cleanly, and `git cherry-pick <sha>` replays a single commit onto `HEAD`."
+ },
+ {
+  "id": "regex-201-read-check",
+  "tech": "regex",
+  "module": "Regex Lookaheads, Lookbehinds & Non-Greedy Matching",
+  "difficulty": "intermediate",
+  "xp": 25,
+  "kind": "choice",
+  "question": "Given `text = '<b>hi</b> <i>yo</i>'`, what does `re.search(r'<.*?>', text).group(0)` return?",
+  "options": [
+   "'<b>hi</b> <i>yo</i>'",
+   "'<b>'",
+   "'hi'",
+   "'<>'"
+  ],
+  "answer": 1,
+  "explanation": "`.*?` is non-greedy (lazy), stopping at the very first `>` to match `'<b>'`. Greedy `<.*>` would swallow the whole string.",
+  "hint": "The `?` after `*` switches `*` from greedy to shortest-possible match."
+ },
+ {
+  "id": "regex-201-fill-blank",
+  "tech": "regex",
+  "module": "Regex Lookaheads, Lookbehinds & Non-Greedy Matching",
+  "difficulty": "intermediate",
+  "xp": 25,
+  "kind": "fill",
+  "prompt": "Complete the regex matching digits preceded by `$` (not consumed) and NOT followed by `%`.",
+  "template": "(?___\\$)\\d+(?___%)",
+  "blanks": [
+   {
+    "accepted": [
+     "<="
+    ],
+    "hint": "2-character positive lookbehind operator"
+   },
+   {
+    "accepted": [
+     "!"
+    ],
+    "hint": "1-character negative lookahead operator"
+   }
+  ],
+  "explanation": "`(?<=\\$)` asserts a preceding `$` without capturing it, and `(?!%)` rejects matches immediately followed by `%`."
+ },
+ {
+  "id": "py-01-read-check",
+  "tech": "python",
+  "module": "Variables, Primitives, Operators & F-Strings",
+  "difficulty": "beginner",
+  "xp": 20,
+  "kind": "choice",
+  "question": "Which expression is the PEP 8 idiomatic way to check whether a variable `score` is `None` (without confusing `0.0` with `None`)?",
+  "options": [
+   "score == None",
+   "score is None",
+   "not score",
+   "type(score) == None"
+  ],
+  "answer": 1,
+  "explanation": "`score is None` compares object identity against the singleton `None`. `not score` would falsely treat `0.0` as missing, and `== None` can be broken by custom `__eq__` methods.",
+  "hint": "`None` is a singleton object\u2014use Python's identity operator."
+ },
+ {
+  "id": "py-01-fill-blank",
+  "tech": "python",
+  "module": "Variables, Primitives, Operators & F-Strings",
+  "difficulty": "beginner",
+  "xp": 20,
+  "kind": "fill",
+  "prompt": "Fill in the floor-division operator and the f-string format specifier for exactly 2 decimal places.",
+  "template": "full_batches = total_rows ___ 32\nsummary = f\"loss={loss:___}\"",
+  "blanks": [
+   {
+    "accepted": [
+     "//"
+    ],
+    "hint": "Integer floor-division operator"
+   },
+   {
+    "accepted": [
+     ".2f"
+    ],
+    "hint": "Fixed-point 2 decimal digits"
+   }
+  ],
+  "explanation": "`//` discards the fractional remainder, and `:.2f` formats a float to exactly two digits after the decimal point."
+ },
+ {
+  "id": "py-01-code-trace",
+  "tech": "python",
+  "module": "Variables, Primitives, Operators & F-Strings",
+  "difficulty": "beginner",
+  "xp": 25,
+  "kind": "trace",
+  "prompt": "Trace each operator result and the final formatted f-string.",
+  "code": [
+   "a = 7 / 2",
+   "b = 7 // 2",
+   "c = 7 % 2",
+   "d = 2 ** 3",
+   "tag = f\"{b}-{c}-{d}\""
+  ],
+  "checkpoints": [
+   {
+    "label": "Value of `a`",
+    "accepted": [
+     "3.5"
+    ],
+    "expected": "3.5"
+   },
+   {
+    "label": "Value of `b`",
+    "accepted": [
+     "3"
+    ],
+    "expected": "3"
+   },
+   {
+    "label": "Value of `d`",
+    "accepted": [
+     "8"
+    ],
+    "expected": "8"
+   },
+   {
+    "label": "Value of `tag`",
+    "accepted": [
+     "3-1-8",
+     "'3-1-8'",
+     "\"3-1-8\""
+    ],
+    "expected": "3-1-8"
+   }
+  ],
+  "explanation": "Knowing `/` vs `//`, `%`, and `**` prevents subtle type and rounding bugs in numerical code."
+ },
+ {
+  "id": "py-02-read-check",
+  "tech": "python",
+  "module": "Conditionals, Truthiness, Loops & match/case",
+  "difficulty": "beginner",
+  "xp": 20,
+  "kind": "choice",
+  "question": "Which Python expression evaluates to `True` in an `if` condition?",
+  "options": [
+   "[] (empty list)",
+   "\"\" (empty string)",
+   "[0] (a list containing a single zero)",
+   "0.0 (float zero)"
+  ],
+  "answer": 2,
+  "explanation": "A container's truthiness depends only on `len(c) > 0`, NOT the truthiness of its elements\u2014so `[0]` is truthy.",
+  "hint": "Check whether the container is empty or has length >= 1."
+ },
+ {
+  "id": "py-02-code-trace",
+  "tech": "python",
+  "module": "Conditionals, Truthiness, Loops & match/case",
+  "difficulty": "beginner",
+  "xp": 25,
+  "kind": "trace",
+  "prompt": "Step through the loop to determine the final values of `total` and `picked`.",
+  "code": [
+   "total = 0",
+   "picked = []",
+   "for n in [2, -1, 4, 0, 6]:",
+   "    if n < 0:",
+   "        continue",
+   "    if n == 0:",
+   "        break",
+   "    total += n",
+   "    picked.append(n)"
+  ],
+  "checkpoints": [
+   {
+    "label": "Final value of `total`",
+    "accepted": [
+     "6"
+    ],
+    "expected": "6"
+   },
+   {
+    "label": "Final value of `picked`",
+    "accepted": [
+     "[2, 4]",
+     "[2,4]"
+    ],
+    "expected": "[2, 4]"
+   }
+  ],
+  "explanation": "`continue` skips only the current iteration (`-1`), while `break` terminates the entire loop immediately on `0`."
+ },
+ {
+  "id": "py-02-parsons",
+  "tech": "python",
+  "module": "Conditionals, Truthiness, Loops & match/case",
+  "difficulty": "beginner",
+  "xp": 25,
+  "kind": "parsons",
+  "prompt": "Arrange these lines to build a `match/case` helper handling `['inc', n]`, `['reset']`, and a default wildcard fallback.",
+  "lines": [
+   "        case ['inc', n]:",
+   "            return value + n",
+   "def apply_cmd(value, cmd):",
+   "        case _:",
+   "    match cmd:",
+   "            return value",
+   "        case ['reset']:",
+   "            return 0"
+  ],
+  "validOrders": [
+   [
+    2,
+    4,
+    0,
+    1,
+    6,
+    7,
+    3,
+    5
+   ],
+   [
+    2,
+    4,
+    6,
+    7,
+    0,
+    1,
+    3,
+    5
+   ]
+  ],
+  "explanation": "Specific `case` patterns come before the catch-all `case _:` so they aren't shadowed."
+ },
+ {
+  "id": "py-03-read-check",
+  "tech": "python",
+  "module": "Functions, *args/**kwargs, Scope & Closures",
+  "difficulty": "beginner",
+  "xp": 20,
+  "kind": "choice",
+  "question": "In `def retry(fn, *, attempts=3, delay=0.5):`, what does the bare `*` enforce?",
+  "options": [
+   "`fn` must be unpacked as a list",
+   "`attempts` and `delay` MUST be passed as keyword arguments (never positionally)",
+   "The function accepts unlimited positional arguments",
+   "The function multiplies `attempts` by `delay`"
+  ],
+  "answer": 1,
+  "explanation": "A bare `*` marks the end of positional parameters\u2014calling `retry(fn, 3)` raises `TypeError`, forcing the clearer `retry(fn, attempts=3)`.",
+  "hint": "Think about how callers pass `attempts` and `delay`."
+ },
+ {
+  "id": "py-03-fill-blank",
+  "tech": "python",
+  "module": "Functions, *args/**kwargs, Scope & Closures",
+  "difficulty": "beginner",
+  "xp": 20,
+  "kind": "fill",
+  "prompt": "Fill in the keyword to rebind an enclosing variable in a closure and the operator collecting extra keyword arguments.",
+  "template": "def make_adder(total):\n    def add(n):\n        ___ total\n        total += n\n        return total\n    return add\n\ndef tag(name, ___attrs):\n    return name, attrs",
+  "blanks": [
+   {
+    "accepted": [
+     "nonlocal"
+    ],
+    "hint": "Statement targeting the enclosing function's scope"
+   },
+   {
+    "accepted": [
+     "**"
+    ],
+    "hint": "Double-star keyword-packing syntax"
+   }
+  ],
+  "explanation": "`nonlocal total` binds `total` to the enclosing function's variable, and `**attrs` packs keyword arguments into a `dict`."
+ },
+ {
+  "id": "py-03-code-trace",
+  "tech": "python",
+  "module": "Functions, *args/**kwargs, Scope & Closures",
+  "difficulty": "beginner",
+  "xp": 25,
+  "kind": "trace",
+  "prompt": "Trace the captured variable `n` inside the closure across two calls.",
+  "code": [
+   "def make_counter(start):",
+   "    n = start",
+   "    def inc(step=1):",
+   "        nonlocal n",
+   "        n += step",
+   "        return n",
+   "    return inc",
+   "c = make_counter(10)",
+   "first = c()",
+   "second = c(5)"
+  ],
+  "checkpoints": [
+   {
+    "label": "Value of `first`",
+    "accepted": [
+     "11"
+    ],
+    "expected": "11"
+   },
+   {
+    "label": "Value of `second`",
+    "accepted": [
+     "16"
+    ],
+    "expected": "16"
+   }
+  ],
+  "explanation": "Each call to `make_counter` creates a fresh closure cell preserved across calls to `inc`."
+ },
+ {
+  "id": "py-04-read-check",
+  "tech": "python",
+  "module": "Lists, Tuples, Dicts, Sets & Slicing Mastery",
+  "difficulty": "beginner",
+  "xp": 20,
+  "kind": "choice",
+  "question": "You run `a = [[1, 2], [3, 4]]`, then `b = a.copy()`, then `b[0].append(99)`. What is `a[0]` now?",
+  "options": [
+   "[1, 2]",
+   "[1, 2, 99]",
+   "Raises TypeError",
+   "[[1, 2], 99]"
+  ],
+  "answer": 1,
+  "explanation": "`list.copy()` performs a shallow copy: `a` and `b` are distinct outer lists, but `a[0]` and `b[0]` still point to the exact same inner list. Use `copy.deepcopy(a)` for full isolation.",
+  "hint": "Does `.copy()` recursively duplicate nested inner lists?"
+ },
+ {
+  "id": "py-04-fill-blank",
+  "tech": "python",
+  "module": "Lists, Tuples, Dicts, Sets & Slicing Mastery",
+  "difficulty": "beginner",
+  "xp": 20,
+  "kind": "fill",
+  "prompt": "Fill in the slice step that reverses a list and the set operator returning elements present in BOTH sets.",
+  "template": "rev = items[::___]\nshared = left_tags ___ right_tags",
+  "blanks": [
+   {
+    "accepted": [
+     "-1"
+    ],
+    "hint": "Negative step of 1"
+   },
+   {
+    "accepted": [
+     "&"
+    ],
+    "hint": "Set intersection operator"
+   }
+  ],
+  "explanation": "`items[::-1]` walks backwards with step `-1`, and `left_tags & right_tags` computes the set intersection."
+ },
+ {
+  "id": "py-04-parsons",
+  "tech": "python",
+  "module": "Lists, Tuples, Dicts, Sets & Slicing Mastery",
+  "difficulty": "beginner",
+  "xp": 25,
+  "kind": "parsons",
+  "prompt": "Order these lines to group `(key, val)` pairs into a plain dict of lists using `defaultdict(list)`.",
+  "lines": [
+   "    return dict(groups)",
+   "    for key, val in pairs:",
+   "def group_pairs(pairs):",
+   "        groups[key].append(val)",
+   "    groups = defaultdict(list)"
+  ],
+  "validOrders": [
+   [
+    2,
+    4,
+    1,
+    3,
+    0
+   ]
+  ],
+  "explanation": "Initialize `defaultdict(list)`, append each value under its key, and convert back with `dict(groups)` when returning."
+ },
+ {
+  "id": "py-05-read-check",
+  "tech": "python",
+  "module": "Strings, pathlib, File I/O & JSON/CSV Parsing",
+  "difficulty": "beginner",
+  "xp": 20,
+  "kind": "choice",
+  "question": "Why is `with path.open('r', encoding='utf-8') as f:` strongly preferred over calling `f = open(path)` and `f.close()` manually?",
+  "options": [
+   "It loads the file asynchronously on a background thread",
+   "It guarantees `f.close()` executes automatically even if an exception is raised inside the block",
+   "Manual `open()` does not support UTF-8 encoding",
+   "It suppresses `FileNotFoundError` automatically"
+  ],
+  "answer": 1,
+  "explanation": "A `with` block invokes the file object's `__exit__` hook on every exit path, preventing leaked file descriptors and unflushed writes.",
+  "hint": "Think about what happens if your parsing code raises an exception before `f.close()`."
+ },
+ {
+  "id": "py-05-fill-blank",
+  "tech": "python",
+  "module": "Strings, pathlib, File I/O & JSON/CSV Parsing",
+  "difficulty": "beginner",
+  "xp": 20,
+  "kind": "fill",
+  "prompt": "Fill in the `pathlib.Path` join operator and the `csv` class that yields rows as header-keyed dicts.",
+  "template": "csv_file = data_dir ___ \"scores.csv\"\nwith csv_file.open(newline=\"\", encoding=\"utf-8\") as f:\n    rows = list(csv.___(f))",
+  "blanks": [
+   {
+    "accepted": [
+     "/"
+    ],
+    "hint": "Operator overloaded by pathlib.Path"
+   },
+   {
+    "accepted": [
+     "DictReader"
+    ],
+    "hint": "CSV reader mapping column headers to row values"
+   }
+  ],
+  "explanation": "`Path / 'scores.csv'` joins paths cleanly on every OS, and `csv.DictReader` parses each row into `{column: value}`."
+ },
+ {
+  "id": "py-05-parsons",
+  "tech": "python",
+  "module": "Strings, pathlib, File I/O & JSON/CSV Parsing",
+  "difficulty": "beginner",
+  "xp": 25,
+  "kind": "parsons",
+  "prompt": "Order these lines to read a JSON file via `pathlib.Path`, returning `{}` if the file does not exist.",
+  "lines": [
+   "    return json.loads(raw)",
+   "def load_config(base_dir, filename):",
+   "    raw = path.read_text(encoding='utf-8')",
+   "    path = Path(base_dir) / filename",
+   "    if not path.exists():",
+   "        return {}"
+  ],
+  "validOrders": [
+   [
+    1,
+    3,
+    4,
+    5,
+    2,
+    0
+   ]
+  ],
+  "explanation": "Build the `Path`, guard with `if not path.exists(): return {}`, read UTF-8 text, and parse with `json.loads`."
+ },
+ {
+  "id": "py-07-read-check",
+  "tech": "python",
+  "module": "Exceptions, Custom Error Hierarchies & Structured Logging",
+  "difficulty": "intermediate",
+  "xp": 25,
+  "kind": "choice",
+  "question": "Inside an `except KeyError as err:` handler, what is the primary advantage of `raise MissingKeyError(key) from err` over a plain `raise MissingKeyError(key)`?",
+  "options": [
+   "It suppresses the traceback completely so logs stay single-line",
+   "It explicitly links the original `KeyError` as `__cause__`, preserving root-cause diagnostics across domain boundaries",
+   "It automatically retries the `try` block once before propagating",
+   "It converts `MissingKeyError` into a subclass of `KeyError` at runtime"
+  ],
+  "answer": 1,
+  "explanation": "`raise DomainError(...) from err` sets `__cause__ = err`, explicitly documenting that the low-level error directly caused the higher-level domain exception.",
+  "hint": "Check which dunder attribute Python populates when you chain exceptions with `from`."
+ },
+ {
+  "id": "py-07-code-trace",
+  "tech": "python",
+  "module": "Exceptions, Custom Error Hierarchies & Structured Logging",
+  "difficulty": "intermediate",
+  "xp": 25,
+  "kind": "trace",
+  "prompt": "Step through both calls to `run_stage` and predict the exact entries recorded in `ok_log` and `err_log`.",
+  "code": [
+   "def run_stage(raw, log):",
+   "    try:",
+   "        num = int(raw)",
+   "    except ValueError:",
+   "        log.append(\"except\")",
+   "    else:",
+   "        log.append(f\"else:{num}\")",
+   "    finally:",
+   "        log.append(\"finally\")",
+   "ok_log = []",
+   "run_stage(\"5\", ok_log)",
+   "err_log = []",
+   "run_stage(\"nan\", err_log)"
+  ],
+  "checkpoints": [
+   {
+    "label": "Value of `ok_log[0]`",
+    "accepted": [
+     "else:5",
+     "'else:5'",
+     "\"else:5\""
+    ],
+    "expected": "else:5"
+   },
+   {
+    "label": "Value of `ok_log[1]`",
+    "accepted": [
+     "finally",
+     "'finally'",
+     "\"finally\""
+    ],
+    "expected": "finally"
+   },
+   {
+    "label": "Value of `err_log[0]`",
+    "accepted": [
+     "except",
+     "'except'",
+     "\"except\""
+    ],
+    "expected": "except"
+   },
+   {
+    "label": "Value of `err_log[1]`",
+    "accepted": [
+     "finally",
+     "'finally'",
+     "\"finally\""
+    ],
+    "expected": "finally"
+   }
+  ],
+  "explanation": "`else` runs only when `try` completes without raising; `except` runs on matching errors; `finally` always runs last."
+ },
+ {
+  "id": "py-07-parsons",
+  "tech": "python",
+  "module": "Exceptions, Custom Error Hierarchies & Structured Logging",
+  "difficulty": "intermediate",
+  "xp": 25,
+  "kind": "parsons",
+  "prompt": "Order these lines to build an EAFP `load_port(cfg)` function that logs errors, chains `ConfigError`, and returns the parsed port from `else`.",
+  "lines": [
+   "    except (KeyError, ValueError) as err:",
+   "        return port",
+   "def load_port(cfg):",
+   "        logger.error(\"Invalid port: %s\", err)",
+   "    try:",
+   "        raise ConfigError(\"bad port\") from err",
+   "    else:",
+   "        port = int(cfg[\"port\"])"
+  ],
+  "validOrders": [
+   [
+    2,
+    4,
+    7,
+    0,
+    3,
+    5,
+    6,
+    1
+   ]
+  ],
+  "explanation": "Parse inside `try:`, log BEFORE `raise ConfigError(...) from err` inside `except:`, and return `port` in `else:`."
+ },
+ {
+  "id": "py-08-read-check",
+  "tech": "python",
+  "module": "Classes, Dataclasses, Dunder Methods & Composition",
+  "difficulty": "intermediate",
+  "xp": 25,
+  "kind": "choice",
+  "question": "What combined benefits do you get from decorating a value object with `@dataclass(frozen=True, slots=True)`?",
+  "options": [
+   "Automatic JSON serialization and runtime type coercion for all fields",
+   "Immutability (plus hashability when fields are hashable) alongside lower per-instance memory overhead without a `__dict__`",
+   "Private name-mangling on all fields and automatic thread locking",
+   "Disabling value equality (`__eq__`) in favor of identity comparison (`is`)"
+  ],
+  "answer": 1,
+  "explanation": "`frozen=True` blocks attribute reassignment and enables `__hash__` for hashable fields, while `slots=True` replaces per-instance `__dict__` storage with compact fixed slots.",
+  "hint": "Think about immutability/hashability for `frozen=True` and `__dict__` memory footprint for `slots=True`."
+ },
+ {
+  "id": "py-08-fill-blank",
+  "tech": "python",
+  "module": "Classes, Dataclasses, Dunder Methods & Composition",
+  "difficulty": "intermediate",
+  "xp": 25,
+  "kind": "fill",
+  "prompt": "Fill in the three decorators/base classes to define a frozen slotted `Box` with a computed `area` property and a structural `HasArea` interface.",
+  "template": "@___(frozen=True, slots=True)\nclass Box:\n    width: int\n    height: int\n\n    @___\n    def area(self) -> int:\n        return self.width * self.height\n\nclass HasArea(___):\n    @property\n    def area(self) -> int: ...",
+  "blanks": [
+   {
+    "accepted": [
+     "dataclass"
+    ],
+    "hint": "Class decorator from `dataclasses`"
+   },
+   {
+    "accepted": [
+     "property"
+    ],
+    "hint": "Built-in decorator for computed attributes"
+   },
+   {
+    "accepted": [
+     "Protocol"
+    ],
+    "hint": "Structural typing base class from `typing`"
+   }
+  ],
+  "explanation": "`@dataclass(frozen=True, slots=True)` generates an immutable slotted record, `@property` exposes `box.area`, and `Protocol` declares structural conformance."
+ },
+ {
+  "id": "py-08-code-trace",
+  "tech": "python",
+  "module": "Classes, Dataclasses, Dunder Methods & Composition",
+  "difficulty": "intermediate",
+  "xp": 25,
+  "kind": "trace",
+  "prompt": "Trace value equality, object identity, set hashing, and the `@property` computation below.",
+  "code": [
+   "from dataclasses import dataclass",
+   "@dataclass(frozen=True, slots=True)",
+   "class Card:",
+   "    suit: str",
+   "    rank: int",
+   "class Hand:",
+   "    def __init__(self, cards):",
+   "        self._cards = list(cards)",
+   "    def __len__(self):",
+   "        return len(self._cards)",
+   "    @property",
+   "    def total(self):",
+   "        return sum(c.rank for c in self._cards)",
+   "c1 = Card(\"spades\", 10)",
+   "c2 = Card(\"spades\", 10)",
+   "eq = (c1 == c2)",
+   "same_obj = (c1 is c2)",
+   "uniq = len({c1, c2, Card(\"hearts\", 5)})",
+   "h = Hand([c1, Card(\"hearts\", 5)])",
+   "score = h.total"
+  ],
+  "checkpoints": [
+   {
+    "label": "Value of `eq`",
+    "accepted": [
+     "True"
+    ],
+    "expected": "True"
+   },
+   {
+    "label": "Value of `same_obj`",
+    "accepted": [
+     "False"
+    ],
+    "expected": "False"
+   },
+   {
+    "label": "Value of `uniq`",
+    "accepted": [
+     "2"
+    ],
+    "expected": "2"
+   },
+   {
+    "label": "Value of `score`",
+    "accepted": [
+     "15"
+    ],
+    "expected": "15"
+   }
+  ],
+  "explanation": "Frozen dataclasses compare and hash by value (`c1 == c2` is `True`, `c1 is c2` is `False`, set size is `2`), while `Hand.total` sums `10 + 5 = 15`."
+ },
+ {
+  "id": "py-09-read-check",
+  "tech": "python",
+  "module": "Modules, Modern Type Hints & `pytest` Mastery",
+  "difficulty": "intermediate",
+  "xp": 25,
+  "kind": "choice",
+  "question": "Why should CLI startup code in `billing.py` live inside `if __name__ == '__main__':` instead of running unconditionally at top level?",
+  "options": [
+   "Python raises a `SyntaxError` if functions are invoked at module top level",
+   "When `pytest` imports `billing`, `__name__` is `'billing'`, so the guard prevents CLI side effects from running during import",
+   "The guard disables runtime type checking inside `main()`",
+   "It forces Python to execute `billing.py` in a background process"
+  ],
+  "answer": 1,
+  "explanation": "On import, `__name__` equals the module's import name (`'billing'`), so code inside `if __name__ == '__main__':` only executes when run directly as a script.",
+  "hint": "Check what value `__name__` holds when a file is imported versus executed directly."
+ },
+ {
+  "id": "py-09-fill-blank",
+  "tech": "python",
+  "module": "Modules, Modern Type Hints & `pytest` Mastery",
+  "difficulty": "intermediate",
+  "xp": 25,
+  "kind": "fill",
+  "prompt": "Fill in the four `typing` primitives (`TypeVar`, `Literal`, `TypedDict`, `Callable`) to complete the typed schema and generic helper.",
+  "template": "# Assume imports from typing are present\nT = ___(\"T\")\nLogLevel = ___[\"info\", \"warn\", \"error\"]\n\nclass MetricRow(___):\n    name: str\n    level: LogLevel\n\ndef first_match(items: list[T], pred: ___[[T], bool]) -> T | None:\n    return next((x for x in items if pred(x)), None)",
+  "blanks": [
+   {
+    "accepted": [
+     "TypeVar"
+    ],
+    "hint": "Creates a generic type variable"
+   },
+   {
+    "accepted": [
+     "Literal"
+    ],
+    "hint": "Restricts values to specific constant strings"
+   },
+   {
+    "accepted": [
+     "TypedDict"
+    ],
+    "hint": "Base class for fixed-key typed dicts"
+   },
+   {
+    "accepted": [
+     "Callable"
+    ],
+    "hint": "Hint for a function taking [T] and returning bool"
+   }
+  ],
+  "explanation": "`TypeVar` enables generics, `Literal` constrains allowed values, `TypedDict` types structured dicts, and `Callable[[T], bool]` types predicate functions."
+ },
+ {
+  "id": "py-09-parsons",
+  "tech": "python",
+  "module": "Modules, Modern Type Hints & `pytest` Mastery",
+  "difficulty": "intermediate",
+  "xp": 25,
+  "kind": "parsons",
+  "prompt": "Order these lines to define a `pytest` fixture `multiplier` and a `@pytest.mark.parametrize` test that consumes it.",
+  "lines": [
+   "def test_scale(multiplier, n, expected):",
+   "    return 10",
+   "@pytest.mark.parametrize(\"n,expected\", [(2, 20), (0, 0), (-3, -30)])",
+   "    assert result == expected",
+   "@pytest.fixture",
+   "    result = n * multiplier",
+   "def multiplier():"
+  ],
+  "validOrders": [
+   [
+    4,
+    6,
+    1,
+    2,
+    0,
+    5,
+    3
+   ],
+   [
+    2,
+    0,
+    5,
+    3,
+    4,
+    6,
+    1
+   ]
+  ],
+  "explanation": "Decorate `multiplier()` with `@pytest.fixture` and `test_scale(...)` with `@pytest.mark.parametrize`, computing `result` before asserting."
+ },
+ {
+  "id": "py-10-read-check",
+  "tech": "python",
+  "module": "Iterators, Generators (`yield from`), `itertools` & `functools`",
+  "difficulty": "intermediate",
+  "xp": 25,
+  "kind": "choice",
+  "question": "Why does `[(k, list(g)) for k, g in itertools.groupby(['a', 'b', 'a'])]` produce THREE groups (`'a'`, `'b'`, `'a'`) instead of TWO?",
+  "options": [
+   "`groupby` cannot hash string keys and falls back to object identity",
+   "`groupby` only groups consecutive runs of identical keys, so unsorted inputs must be sorted by the key first to consolidate all matches",
+   "Calling `list(g)` mutates the source list during iteration",
+   "`groupby` caps each group to one element unless `maxsize` is set"
+  ],
+  "answer": 1,
+  "explanation": "`itertools.groupby` streams in O(1) memory by starting a new group every time the key changes, so non-adjacent duplicates stay separate unless you sort by the key first.",
+  "hint": "Think about how `groupby` achieves streaming behavior like Unix `uniq`."
+ },
+ {
+  "id": "py-10-code-trace",
+  "tech": "python",
+  "module": "Iterators, Generators (`yield from`), `itertools` & `functools`",
+  "difficulty": "intermediate",
+  "xp": 25,
+  "kind": "trace",
+  "prompt": "Trace the lazy generator stream across `islice`, `next`, `partial`, and final exhaustion.",
+  "code": [
+   "from functools import partial",
+   "from itertools import chain, islice",
+   "def emit_pairs(xs):",
+   "    for x in xs:",
+   "        yield from (x, x * 10)",
+   "pow3 = partial(pow, 3)",
+   "stream = emit_pairs(chain([1], [2, 3]))",
+   "first_three = list(islice(stream, 3))",
+   "nxt = next(stream)",
+   "p2 = pow3(2)",
+   "rest = list(stream)"
+  ],
+  "checkpoints": [
+   {
+    "label": "Value of `first_three`",
+    "accepted": [
+     "[1, 10, 2]",
+     "[1,10,2]"
+    ],
+    "expected": "[1, 10, 2]"
+   },
+   {
+    "label": "Value of `nxt`",
+    "accepted": [
+     "20"
+    ],
+    "expected": "20"
+   },
+   {
+    "label": "Value of `p2`",
+    "accepted": [
+     "9"
+    ],
+    "expected": "9"
+   },
+   {
+    "label": "Value of `rest`",
+    "accepted": [
+     "[3, 30]",
+     "[3,30]"
+    ],
+    "expected": "[3, 30]"
+   }
+  ],
+  "explanation": "`islice` advances the underlying generator (`[1, 10, 2]`), leaving `20` for `next(stream)` and `[3, 30]` for `list(stream)`; `partial(pow, 3)(2)` equals `9`."
+ },
+ {
+  "id": "py-10-parsons",
+  "tech": "python",
+  "module": "Iterators, Generators (`yield from`), `itertools` & `functools`",
+  "difficulty": "intermediate",
+  "xp": 25,
+  "kind": "parsons",
+  "prompt": "Order these lines to implement a recursive generator `flatten(items)` that delegates nested lists via `yield from`.",
+  "lines": [
+   "        else:",
+   "    for item in items:",
+   "            yield from flatten(item)",
+   "def flatten(items):",
+   "            yield item",
+   "        if isinstance(item, list):"
+  ],
+  "validOrders": [
+   [
+    3,
+    1,
+    5,
+    2,
+    0,
+    4
+   ]
+  ],
+  "explanation": "Loop over `items`, recursively delegate nested `list`s with `yield from flatten(item)`, and `yield item` directly for leaf values."
+ },
+ {
+  "id": "py-13-read-check",
+  "tech": "python",
+  "module": "Asyncio Deep Dive: Tasks, Semaphores, Queues & Timeouts",
+  "difficulty": "advanced",
+  "xp": 25,
+  "kind": "choice",
+  "question": "Suppose 50 concurrent coroutines are running on an `asyncio` event loop, and one coroutine executes `time.sleep(2)` instead of `await asyncio.sleep(2)`. What happens?",
+  "options": [
+   "Only that single coroutine pauses while the other 49 continue smoothly",
+   "Python automatically moves `time.sleep(2)` to a background thread pool",
+   "The entire event loop thread blocks for 2 seconds, stalling all 49 other coroutines",
+   "`asyncio` raises a `BlockingIOError` immediately at call time"
+  ],
+  "answer": 2,
+  "explanation": "`asyncio` runs on a single OS thread with cooperative multitasking. Synchronous `time.sleep(2)` never yields to the event loop, freezing every task until it returns. Use `await asyncio.sleep(2)` or `await asyncio.to_thread(...)` for blocking calls.",
+  "hint": "Remember that `asyncio` only switches tasks at `await` suspension points."
+ },
+ {
+  "id": "py-13-code-trace",
+  "tech": "python",
+  "module": "Asyncio Deep Dive: Tasks, Semaphores, Queues & Timeouts",
+  "difficulty": "advanced",
+  "xp": 30,
+  "kind": "trace",
+  "prompt": "Trace the exact order of events appended to `log` when `work('A', 0.05)` and `work('B', 0.01)` run inside a `TaskGroup`.",
+  "code": [
+   "log = []",
+   "async def work(name, delay):",
+   "    log.append(f'start:{name}')",
+   "    await asyncio.sleep(delay)",
+   "    log.append(f'end:{name}')",
+   "async def main():",
+   "    async with asyncio.TaskGroup() as tg:",
+   "        tg.create_task(work('A', 0.05))",
+   "        tg.create_task(work('B', 0.01))",
+   "asyncio.run(main())"
+  ],
+  "checkpoints": [
+   {
+    "label": "`log[0]` (1st entry)",
+    "accepted": [
+     "start:A",
+     "'start:A'",
+     "\"start:A\""
+    ],
+    "expected": "start:A"
+   },
+   {
+    "label": "`log[1]` (2nd entry)",
+    "accepted": [
+     "start:B",
+     "'start:B'",
+     "\"start:B\""
+    ],
+    "expected": "start:B"
+   },
+   {
+    "label": "`log[2]` (3rd entry)",
+    "accepted": [
+     "end:B",
+     "'end:B'",
+     "\"end:B\""
+    ],
+    "expected": "end:B"
+   },
+   {
+    "label": "`log[3]` (4th entry)",
+    "accepted": [
+     "end:A",
+     "'end:A'",
+     "\"end:A\""
+    ],
+    "expected": "end:A"
+   }
+  ],
+  "explanation": "Tasks start in creation order (`start:A`, `start:B`), cooperatively suspend at `await asyncio.sleep(...)`, and complete in shortest-delay order (`end:B`, `end:A`)."
+ },
+ {
+  "id": "py-13-parsons",
+  "tech": "python",
+  "module": "Asyncio Deep Dive: Tasks, Semaphores, Queues & Timeouts",
+  "difficulty": "advanced",
+  "xp": 30,
+  "kind": "parsons",
+  "prompt": "Order these lines to build `guarded_fetch(sem, fn, timeout)` that acquires the semaphore, enforces a timeout via `asyncio.wait_for`, and returns `None` on `TimeoutError`.",
+  "lines": [
+   "        except TimeoutError:",
+   "    async with sem:",
+   "            return await asyncio.wait_for(fn(), timeout=timeout)",
+   "async def guarded_fetch(sem, fn, timeout):",
+   "            return None",
+   "        try:"
+  ],
+  "validOrders": [
+   [
+    3,
+    1,
+    5,
+    2,
+    0,
+    4
+   ]
+  ],
+  "explanation": "Enter `async with sem:`, wrap `await asyncio.wait_for(fn(), timeout=timeout)` in `try:`, and catch `TimeoutError` to return `None` while automatically releasing the semaphore."
+ },
+ {
+  "id": "py-14-read-check",
+  "tech": "python",
+  "module": "Concurrency & Parallelism: Threads, Multiprocessing & concurrent.futures",
+  "difficulty": "advanced",
+  "xp": 25,
+  "kind": "choice",
+  "question": "You need to accelerate a pure-Python prime-factorization loop across 8 CPU cores in standard CPython. Which approach achieves true multi-core CPU parallelism?",
+  "options": [
+   "Launching 8 coroutines with `asyncio.gather`",
+   "Using `ThreadPoolExecutor(max_workers=8)`",
+   "Using `ProcessPoolExecutor(max_workers=8)` with a top-level picklable worker function",
+   "Wrapping the loop in a `threading.Lock()`"
+  ],
+  "answer": 2,
+  "explanation": "Pure-Python CPU loops hold the GIL inside a single process, preventing threads or `asyncio` from running Python bytecode on multiple cores simultaneously. `ProcessPoolExecutor` spawns separate Python processes, each with its own GIL.",
+  "hint": "Each OS process gets its own Python interpreter and its own GIL."
+ },
+ {
+  "id": "py-14-fill-blank",
+  "tech": "python",
+  "module": "Concurrency & Parallelism: Threads, Multiprocessing & concurrent.futures",
+  "difficulty": "advanced",
+  "xp": 25,
+  "kind": "fill",
+  "prompt": "Complete the thread-safe concurrent fetch snippet using `threading` and `concurrent.futures`.",
+  "template": "from concurrent.futures import ThreadPoolExecutor, as_completed\nimport threading\n\nlock = threading.___()\nwith ___(max_workers=4) as pool:\n    futures = [pool.___(fetch_url, u) for u in urls]\n    results = [f.result() for f in as_completed(futures)]",
+  "blanks": [
+   {
+    "accepted": [
+     "Lock",
+     "RLock"
+    ],
+    "hint": "Mutex synchronization primitive"
+   },
+   {
+    "accepted": [
+     "ThreadPoolExecutor"
+    ],
+    "hint": "Thread pool context manager class"
+   },
+   {
+    "accepted": [
+     "submit"
+    ],
+    "hint": "Method scheduling one task and returning a Future"
+   }
+  ],
+  "explanation": "`threading.Lock()` guards shared state, `ThreadPoolExecutor` manages worker threads in a `with` block, and `pool.submit(fn, arg)` returns a `Future` usable with `as_completed()`."
+ },
+ {
+  "id": "py-14-code-trace",
+  "tech": "python",
+  "module": "Concurrency & Parallelism: Threads, Multiprocessing & concurrent.futures",
+  "difficulty": "advanced",
+  "xp": 30,
+  "kind": "trace",
+  "prompt": "Trace which worker finishes sleeping first versus what `pool.map` returns in `mapped`.",
+  "code": [
+   "from concurrent.futures import ThreadPoolExecutor",
+   "import time",
+   "def slow_double(pair):",
+   "    val, delay = pair",
+   "    time.sleep(delay)",
+   "    return val * 2",
+   "items = [(3, 0.05), (5, 0.01), (7, 0.03)]",
+   "with ThreadPoolExecutor(max_workers=3) as pool:",
+   "    mapped = list(pool.map(slow_double, items))",
+   "first = mapped[0]"
+  ],
+  "checkpoints": [
+   {
+    "label": "`val` whose thread finishes sleeping first",
+    "accepted": [
+     "5"
+    ],
+    "expected": "5"
+   },
+   {
+    "label": "Full list value of `mapped`",
+    "accepted": [
+     "[6, 10, 14]",
+     "[6,10,14]"
+    ],
+    "expected": "[6, 10, 14]"
+   },
+   {
+    "label": "Value of `first`",
+    "accepted": [
+     "6"
+    ],
+    "expected": "6"
+   }
+  ],
+  "explanation": "`pool.map` always preserves the original input order; use `pool.submit` + `as_completed` when you want results in completion order."
+ },
+ {
+  "id": "py-15-read-check",
+  "tech": "python",
+  "module": "Pythonic Algorithms: heapq, deque, bisect & Graph BFS",
+  "difficulty": "advanced",
+  "xp": 25,
+  "kind": "choice",
+  "question": "Why should a Python Breadth-First Search (BFS) queue use `collections.deque` with `popleft()` instead of a regular `list` with `pop(0)`?",
+  "options": [
+   "`list.pop(0)` violates FIFO ordering on large lists",
+   "`deque.popleft()` runs in O(1) time, whereas `list.pop(0)` shifts every remaining element in O(n) time",
+   "`deque` automatically deduplicates visited graph nodes",
+   "`deque` keeps elements sorted in min-heap order"
+  ],
+  "answer": 1,
+  "explanation": "`collections.deque` is implemented as a doubly-linked block list with O(1) pops from both ends, whereas `list` is a contiguous array that must shift all elements left on `pop(0)`.",
+  "hint": "Think about the time complexity of removing index 0 from a contiguous dynamic array."
+ },
+ {
+  "id": "py-15-code-trace",
+  "tech": "python",
+  "module": "Pythonic Algorithms: heapq, deque, bisect & Graph BFS",
+  "difficulty": "advanced",
+  "xp": 30,
+  "kind": "trace",
+  "prompt": "Trace the min-heap operations and binary search indices below.",
+  "code": [
+   "import bisect, heapq",
+   "heap = [9, 4, 7]",
+   "heapq.heapify(heap)",
+   "heapq.heappush(heap, 2)",
+   "smallest = heapq.heappop(heap)",
+   "next_min = heap[0]",
+   "nums = [10, 20, 20, 35, 50]",
+   "idx_left = bisect.bisect_left(nums, 20)",
+   "idx_ins = bisect.bisect_left(nums, 30)"
+  ],
+  "checkpoints": [
+   {
+    "label": "Value of `smallest`",
+    "accepted": [
+     "2"
+    ],
+    "expected": "2"
+   },
+   {
+    "label": "Value of `next_min`",
+    "accepted": [
+     "4"
+    ],
+    "expected": "4"
+   },
+   {
+    "label": "Value of `idx_left`",
+    "accepted": [
+     "1"
+    ],
+    "expected": "1"
+   },
+   {
+    "label": "Value of `idx_ins`",
+    "accepted": [
+     "3"
+    ],
+    "expected": "3"
+   }
+  ],
+  "explanation": "`heapq` always keeps the minimum item at index 0, and `bisect_left` returns the first index `i` where `nums[i] >= target`."
+ }
+]

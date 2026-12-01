@@ -1,53 +1,17 @@
-import React from "react";
-import ReactDOM from "react-dom/client";
-import App from "./App";
-import "./styles.css";
-import "./aero-motion.css";
+import { createRoot } from 'react-dom/client';
 
-const VALID_THEMES = [
-  "frutiger-aero",
-  "emerald-3d",
-  "tokyo-night",
-  "catppuccin",
-  "gruvbox",
-  "kanagawa",
-];
+import App from './App';
+import { ErrorBoundary } from '@/components/error-boundary';
 
-const VALID_MOTIONS = ["full", "subtle", "off"];
+import './index.css';
 
-// Hydrate persisted aesthetic theme & motion mode before first paint (default: frutiger-aero + full)
-try {
-  const savedTheme = window.localStorage.getItem("devquest_theme");
-  const initialTheme = savedTheme && VALID_THEMES.includes(savedTheme) ? savedTheme : "frutiger-aero";
-  document.documentElement.setAttribute("data-theme", initialTheme);
-
-  const savedMotion = window.localStorage.getItem("devquest_motion");
-  const prefersReduced =
-    typeof window.matchMedia === "function" &&
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const initialMotion =
-    savedMotion && VALID_MOTIONS.includes(savedMotion)
-      ? savedMotion
-      : prefersReduced
-      ? "off"
-      : "full";
-  document.documentElement.setAttribute("data-motion", initialMotion);
-} catch {
-  document.documentElement.setAttribute("data-theme", "frutiger-aero");
-  document.documentElement.setAttribute("data-motion", "full");
-}
-
-// Register PWA Service Worker
-if (typeof window !== "undefined" && "serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("/sw.js").catch(() => {
-      // Service worker registration is optional (e.g. dev/insecure contexts)
-    });
-  });
-}
-
-ReactDOM.createRoot(document.getElementById("root")!).render(
-  <React.StrictMode>
+createRoot(document.getElementById('root')!, {
+  // Keeps caught errors off reportError(), which would raise the dev overlay.
+  onCaughtError: (error, errorInfo) => {
+    console.error(error, errorInfo.componentStack);
+  },
+}).render(
+  <ErrorBoundary>
     <App />
-  </React.StrictMode>
+  </ErrorBoundary>,
 );

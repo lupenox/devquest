@@ -1,8 +1,32 @@
-# XenoCode — Fight Monsters With Code
+# Xenoxode — Fight Monsters With Code
 
-**XenoCode** ([xenocode.space](https://xenocode.space)) is a free, browser-based, turn-based fantasy RPG in the spirit of classic Flash-era portal games like AdventureQuest, where **every attack is a real programming challenge**. You create a hero, explore an alien coding planet rendered in **Three.js**, and defeat bugs, wraiths, and legacy monoliths by answering questions drawn from the DevQuest curriculum: Python, JavaScript, TypeScript, SQL, Git, Bash, React, Regex, FastAPI, Neovim, debugging, and more.
+**Xenoxode** is the live direction of this game. The public site is still [xenocode.space](https://xenocode.space). It is a free, browser-based, turn-based fantasy RPG in the spirit of AdventureQuest: **every attack is a real programming challenge** drawn from this repo's curriculum (Python, JavaScript, TypeScript, SQL, Git, Bash, React, Regex, FastAPI, Neovim, debugging, and more).
 
 Get it right and your spell lands. Get it wrong and it fizzles, and the monster hits back.
+
+The look being built is an original dark science-fantasy: tarnished copper, starlight cyan, and ember light. A broken copper astrolabe hangs over the obsidian observatory above the town of **Cinderwake**.
+
+## Where it left off
+
+`develop` still contains the 1 Dec 2026 XenoCode rebuild (commit `23c2015`): Pythonmancer, Kernel Knight, and Script Rogue, a Three.js planet, and the battle arena described below. That commit is what this README's combat and page tables describe.
+
+The Replit workspace **Xeno Code Quest** (`artifacts/xenocode`) was redesigned after that commit. Those files are **not in this branch yet**:
+
+- The player-facing name is Xenoxode. The landing shows the astrolabe over Cinderwake.
+- The creator has three origins: **Astral Scribe** (Inkwell Mind), **Obsidian Warden** (Gatekeeper), and **Ember Courier** (Signal Fire). Switching origin changes stats, silhouette, and kit.
+- The creator and landing use `src/three/heroModel.ts`, `HeroPreview.tsx`, and `Observatory.tsx` instead of the planet scene.
+- `HeroPreview.tsx` was reframed so Astral Scribe's staff and lantern stay inside the stage. That was checked on the desktop-width dev preview at `/play`.
+- `Observatory.tsx` varies the town houses in height, width, and spacing. The landing camera sits on the astrolabe, so that town change is saved and not confirmed on screen.
+- An earlier browser playtest covered the core loop. It was not repeated after the art edits.
+- The dev preview is a temporary `replit.dev` link. It is not published. The Replit agent then stopped because the workspace is out of credits for Max. A payment method is already on the account.
+
+## Next
+
+- Copy the Replit art-pass files back into this repo (`heroModel.ts`, `HeroPreview.tsx`, `Observatory.tsx`, and the Cinderwake pages) and replace the planet-era creator.
+- Sculpt the hero so the front reads as a masked or faced figure with layered armor, a cloak, and a weapon that stays distinct per origin and per equipped reward.
+- Frame Cinderwake in the landing camera: asymmetric skyline, observatory stair, buttresses, weathered copper ribs, and readable broken rings.
+- Play one full chapter and record it: create a hero, read an enemy tell, answer a challenge, win, equip the reward, reload, and also lose and retry.
+- Add agent credits only if the Replit agent should keep iterating. Leave the public deploy to the owner.
 
 ---
 
@@ -24,6 +48,8 @@ Each turn you pick a skill. Each skill maps to a DevQuest challenge type:
 There are **73 challenges across 17 technologies**, pulled from this repo's `curriculum/` JSON.
 
 ## The World
+
+This is the game committed on `develop`. The live Replit preview has already renamed the three origins to Astral Scribe, Obsidian Warden, and Ember Courier.
 
 - **Three hero classes**: the **Pythonmancer** (high MP spellcaster), the **Kernel Knight** (high HP tank), and the **Script Rogue** (crit-focused).
 - **Five zones** that unlock as you level: Syntax Shire, Terminal Tundra, API Citadel, Render Reef, and The Null Void.

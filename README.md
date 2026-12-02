@@ -1,4 +1,4 @@
-# Xenoxode
+# xenocode
 
 Above Cinderwake, a broken copper astrolabe hangs over the Obsidian Observatory. Its seven missing rings have taken the form of living bugs. In this turn-based browser RPG, a well-placed line of code can bring one home.
 
@@ -8,7 +8,7 @@ Above Cinderwake, a broken copper astrolabe hangs over the Obsidian Observatory.
 
 Open `/play` and choose an origin. The **Astral Scribe** deals extra spell damage, the **Obsidian Warden** can guard against three quarters of a blow, and the **Ember Courier** has a one-in-four chance to land a critical hit on a correct answer. Choose a starting kit independently of origin. Drag the Three.js character preview to inspect your weapon, armor, and floating relic as you change your build, skin, hair, mark, glow, and cloak.
 
-![The Xenoxode character creator](docs/screenshots/creator.webp)
+![The xenocode character creator](docs/screenshots/creator.webp)
 
 ## Fight and restore the rings
 
@@ -21,7 +21,7 @@ Take the first writ, **Damp Lenses**, from Cinderwake’s board at `/town`. Each
 | Starchain | Drag code lines into order, or use each line’s up and down buttons. Cast when the sequence is ready. |
 | Oracle Trace | Predict the program’s output. A correct trace lands a critical hit. |
 
-![A turn-based Xenoxode encounter](docs/screenshots/battle.webp)
+![A turn-based xenocode encounter](docs/screenshots/battle.webp)
 
 Win fights to gain experience, gold, and equipment. Correct answers also build technology mastery. Hunt across five regions on the chart at `/map` as your level opens new territory. Each completed writ restores a ring to the town landmark. The seventh leads to the Legacy Monolith. Between battles, visit the inn, buy supplies, or open `/hero` to equip gear, revise your appearance, and inspect your mastery and achievements. After a defeat, Retry restores health and Aether for another attempt at the same encounter.
 

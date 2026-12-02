@@ -101,7 +101,7 @@
   ::selection { background: hsl(var(--copper) / 0.5); color: hsl(var(--vellum)); }
 }
 
-/* ---------- Xenoxode chrome ---------- */
+/* ---------- xenocode chrome ---------- */
 .font-display { font-family: var(--app-font-display); letter-spacing: 0.06em; }
 .kicker { font-family: var(--app-font-mono); font-size: 0.68rem; letter-spacing: 0.28em; text-transform: uppercase; color: hsl(var(--copper)); }
 

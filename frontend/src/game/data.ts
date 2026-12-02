@@ -14,7 +14,7 @@ import type {
   Zone,
 } from './types';
 
-export const GAME_NAME = 'Xenoxode';
+export const GAME_NAME = 'xenocode';
 
 /** All challenges, extracted from the DevQuest curriculum. */
 export const CHALLENGES = rawChallenges as unknown as Challenge[];
